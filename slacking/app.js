@@ -19,25 +19,83 @@ async function idb(mode, fn) {
 }
 const isSwf = b => b.length > 8 && 'FCZ'.includes(String.fromCharCode(b[0])) && b[1] === 87 && b[2] === 83;
 let swf = null;
-async function findGame() {
+
+// Öffentliche Quellen der SWF, der Reihe nach probiert. Die Datei selbst liegt
+// NICHT im Repo (sie gehört Girls Games 123); sie wird beim ersten Start geholt
+// und danach auf dem Gerät behalten.
+const SOURCES = [
+  'https://archive.org/download/office-slacking_5/office-slacking-5.swf',
+  'https://cors.archive.org/cors/office-slacking_5/office-slacking-5.swf'
+];
+
+async function store(b) {
+  swf = b;
+  try { await idb('readwrite', s => s.put(b.buffer, 'swf')); navigator.storage?.persist?.(); return true; }
+  catch (e) { say('Das Spiel läuft, passt aber nicht dauerhaft in den Speicher und müsste beim nächsten Mal neu geladen werden.'); return false; }
+}
+
+async function fromCache() {
   try { const v = await idb('readonly', s => s.get('swf')); if (v) return new Uint8Array(v); } catch (e) {}
-  try {
-    const r = await fetch('game.swf');
-    if (r.ok) { const b = new Uint8Array(await r.arrayBuffer()); if (isSwf(b)) return b; }
-  } catch (e) {}
+  try { const r = await fetch('game.swf'); if (r.ok) { const b = new Uint8Array(await r.arrayBuffer()); if (isSwf(b)) return b; } } catch (e) {}
   return null;
+}
+
+// Lädt die SWF von einer öffentlichen Quelle, mit Fortschrittsanzeige.
+async function download(onProgress) {
+  let err;
+  for (const url of SOURCES) {
+    try {
+      const r = await fetch(url, { mode: 'cors', redirect: 'follow' });
+      if (!r.ok) { err = 'HTTP ' + r.status; continue; }
+      const total = +r.headers.get('content-length') || 0;
+      if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); if (isSwf(b)) return b; err = 'kein Spiel'; continue; }
+      const reader = r.body.getReader(), chunks = []; let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); got += value.length;
+        onProgress?.(got, total);
+      }
+      const b = new Uint8Array(got); let o = 0;
+      for (const c of chunks) { b.set(c, o); o += c.length; }
+      if (isSwf(b)) return b;
+      err = 'die geladene Datei ist kein Spiel';
+    } catch (e) { err = e.message || 'Netzwerkfehler'; }
+  }
+  throw new Error(err || 'nicht erreichbar');
 }
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   const b = new Uint8Array(await f.arrayBuffer());
   if (!isSwf(b)) { $('state').textContent = 'Das ist keine SWF-Datei. Bitte die Datei mit der Endung .swf wählen.'; return; }
-  swf = b;
-  try { await idb('readwrite', s => s.put(b.buffer, 'swf')); navigator.storage?.persist?.(); }
-  catch (e) { say('Die Datei passt nicht in den Browserspeicher und gilt nur bis zum Schließen.'); }
+  await store(b);
   render();
 };
 $('swap').onclick = () => $('file').click();
+
+// Automatisch holen (Button "Jetzt laden" und der erste Start).
+let downloading = false;
+async function autoLoad(thenPlay) {
+  if (downloading) return;
+  downloading = true;
+  $('get').disabled = true; $('pick').hidden = true;
+  const kb = n => Math.round(n / 1024);
+  try {
+    const b = await download((got, total) =>
+      $('state').textContent = total
+        ? 'Spiel wird geladen … ' + Math.round(got / total * 100) + ' %'
+        : 'Spiel wird geladen … ' + kb(got) + ' KB');
+    await store(b);
+    render();
+    if (thenPlay) $('play').click();
+  } catch (e) {
+    $('state').textContent = 'Automatisches Laden hat nicht geklappt (' + e.message + '). Du kannst die SWF unten selbst auswählen.';
+    $('get').hidden = false; $('get').disabled = false; $('pick').hidden = false;
+  }
+  downloading = false;
+}
+$('get').onclick = () => autoLoad(true);
 
 /* ---------- Spielstände: Ruffle legt SharedObjects im localStorage ab ---------- */
 function saves() {
@@ -57,8 +115,9 @@ function track() {
   if (s !== last) { last = s; if (s !== '{}') localStorage.setItem(TIME, Date.now()); }
 }
 function render() {
-  $('state').textContent = swf ? 'Falls die Chefin fragt: Das hier ist eine Tabelle.' : 'Es fehlt nur noch die Spieldatei. Sie bleibt auf deinem Gerät.';
-  $('play').hidden = !swf; $('pick').hidden = !!swf; $('swap').hidden = !swf;
+  if (downloading) return;
+  $('state').textContent = swf ? 'Falls die Chefin fragt: Das hier ist eine Tabelle.' : 'Tippe auf Spiel laden. Es wird einmal heruntergeladen und bleibt dann auf dem Gerät.';
+  $('play').hidden = !swf; $('get').hidden = !!swf; $('pick').hidden = !!swf; $('swap').hidden = !swf;
   const n = Object.keys(saves()).length, t = +localStorage.getItem(TIME);
   $('saveinfo').textContent = n ? 'Automatisch auf diesem Gerät gespeichert' + (t ? ', zuletzt ' + new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '') + '.'
     : 'Noch kein Spielstand. Sobald das Spiel etwas speichert, bleibt es automatisch hier.';
@@ -187,4 +246,8 @@ async function cacheAssets() {
   reg.active.postMessage(performance.getEntriesByType('resource').map(r => r.name).filter(u => u.includes('/ruffle/')));
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-findGame().then(b => { swf = b; last = JSON.stringify(saves()); render(); });
+fromCache().then(b => {
+  swf = b; last = JSON.stringify(saves());
+  if (swf) render();
+  else autoLoad(false);   // beim allerersten Start selbst holen, ohne direkt zu spielen
+});
