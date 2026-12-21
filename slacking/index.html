@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Slacking Player</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Slacking">
+<meta name="theme-color" content="#17423f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home">
+  <div class="note">
+    <h1>Bin kurz im Meeting</h1>
+    <p id="state">Einen Moment …</p>
+    <button id="play" class="primary" hidden>Spielen</button>
+    <label id="pick" class="primary" hidden>Spieldatei wählen (.swf)<input id="file" type="file"></label>
+  </div>
+  <section>
+    <h2>Spielstand</h2>
+    <p id="saveinfo"></p>
+    <div class="row">
+      <button id="pkSave">Im Passkey sichern</button>
+      <button id="pkLoad">Mit Passkey laden</button>
+    </div>
+    <p id="msg" role="status"></p>
+  </section>
+  <section id="a2hs">
+    <h2>Vollbild auf dem iPhone</h2>
+    <p>In Safari auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>. Von dort startet das Spiel ohne Browserleiste.</p>
+  </section>
+  <button id="swap" class="link" hidden>Andere Spieldatei wählen</button>
+</main>
+<div id="game" hidden>
+  <nav>
+    <button id="exit" aria-label="Beenden">✕</button>
+    <button id="kbd" aria-label="Tastatur" aria-pressed="false">⌨︎</button>
+    <button id="full" aria-label="Vollbild" hidden>⛶</button>
+  </nav>
+  <div id="stage"></div>
+  <div id="keys" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
