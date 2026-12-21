@@ -261,10 +261,13 @@ function applyDir(next) {
 function setupControls(g) {
   const pad = $('pad'); pad.innerHTML = '';
   const slack = isSlacking(g);
-  // Slacking-Spiele: nur Tastatur + Wackeln (kein Joystick)
+  // Slacking-Spiele: Tastatur + Wackeln + einzelne Pfeiltasten (kein Joystick)
   $('kbd').hidden = !slack;
   $('wiggle').hidden = !slack;
+  $('aLeft').hidden = !slack;
+  $('aRight').hidden = !slack;
   $('cfg').hidden = slack;        // Controller-Einstellungen nur wenn Controller sichtbar
+  $('coop').hidden = slack;       // Koop nur bei Spielen mit Controller
   if (slack) { pad.hidden = true; $('keys').hidden = true; return; }
   pad.hidden = false;
   buildPad();
@@ -345,6 +348,16 @@ wg.addEventListener('pointerup', e => { e.preventDefault(); wiggleStop(); });
 wg.addEventListener('pointercancel', wiggleStop);
 wg.addEventListener('contextmenu', e => e.preventDefault());
 
+// Einzelne Pfeiltasten links/rechts (Slacking): gedrückt halten = Taste gehalten
+function holdArrow(btn, def) {
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add('on'); press(def); });
+  const off = () => { if (btn.classList.contains('on')) { btn.classList.remove('on'); release(def); } };
+  btn.addEventListener('pointerup', off); btn.addEventListener('pointercancel', off);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+holdArrow($('aLeft'), KEYDEF.left);
+holdArrow($('aRight'), KEYDEF.right);
+
 /* ================= Bildschirmtastatur (nur Slacking) ================= */
 const SPECIAL = { '⌫': ['Backspace', 'Backspace', 8], '⎵': [' ', 'Space', 32], '⏎': ['Enter', 'Enter', 13], '←': ['ArrowLeft', 'ArrowLeft', 37], '→': ['ArrowRight', 'ArrowRight', 39], '↑': ['ArrowUp', 'ArrowUp', 38], '↓': ['ArrowDown', 'ArrowDown', 40] };
 const spec = c => SPECIAL[c] || [c, /[0-9]/.test(c) ? 'Digit' + c : 'Key' + c.toUpperCase(), c.toUpperCase().charCodeAt(0)];
@@ -381,6 +394,27 @@ $('kbd').onclick = () => { const h = $('keys').hidden = !$('keys').hidden; $('kb
 /* ================= Offline ================= */
 async function cacheAssets() { if (!('serviceWorker' in navigator)) return; const reg = await navigator.serviceWorker.ready; reg.active?.postMessage(performance.getEntriesByType('resource').map(r => r.name).filter(u => u.includes('/ruffle/'))); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ================= Koop-Schnittstelle für coop.js ================= */
+// Spieler 2 nutzt standardmäßig WASD + Leertaste, egal was Spieler 1 nutzt.
+const P2 = { up: KEYDEF.w, down: KEYDEF.s, left: KEYDEF.a, right: KEYDEF.d, a: KEYDEF.space, b: KEYDEF.shift };
+let p2held = {};
+// von coop.js aufgerufen, wenn Handy 2 eine Richtung/Taste schickt
+window.coopApplyP2 = (dir, btns) => {
+  for (const d of ['up', 'down', 'left', 'right']) {
+    const def = P2[d];
+    if (dir[d] && !p2held[d]) { p2held[d] = true; key('keydown', ...def); }
+    else if (!dir[d] && p2held[d]) { p2held[d] = false; key('keyup', ...def); }
+  }
+  for (const k of ['a', 'b']) {
+    const def = P2[k];
+    if (btns[k] && !p2held[k]) { p2held[k] = true; key('keydown', ...def); }
+    else if (!btns[k] && p2held[k]) { p2held[k] = false; key('keyup', ...def); }
+  }
+};
+// liefert den Spiel-Canvas für den Videostream
+window.coopCanvas = () => player && player.querySelector('canvas');
+window.coopIsController = false;   // wird in der Gast-Ansicht true
 
 syncCfgUI();
 lastSaves = JSON.stringify(saves());

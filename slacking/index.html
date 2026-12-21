@@ -75,14 +75,28 @@
   <nav id="gnav">
     <button id="exit" aria-label="Beenden">✕</button>
     <button id="kbd" aria-label="Tastatur" aria-pressed="false" hidden>⌨︎</button>
+    <button id="aLeft" class="arrowbtn" aria-label="Pfeil links" hidden>◀</button>
+    <button id="aRight" class="arrowbtn" aria-label="Pfeil rechts" hidden>▶</button>
     <button id="wiggle" aria-label="Wackeln zum Wachbleiben" hidden>Wackeln</button>
     <button id="cfg" aria-label="Steuerung einstellen" hidden>⚙︎</button>
+    <button id="coop" aria-label="Koop: 2. Handy verbinden" hidden>2P</button>
     <button id="full" aria-label="Vollbild" hidden>⛶</button>
     <span id="rotate">quer = größer</span>
   </nav>
   <div id="stage"></div>
   <div id="pad" hidden></div>
   <div id="keys" hidden></div>
+</div>
+
+<!-- KOOP: QR auf Handy 1 -->
+<div id="coopSheet" class="sheet" hidden>
+  <div class="glass panel">
+    <button class="x" data-closecoop aria-label="Schließen">✕</button>
+    <h2>2. Spieler verbinden</h2>
+    <p class="muted" id="coopState">Mit dem anderen Handy diesen Code scannen. Spieler 2 steuert dann mit und sieht denselben Bildschirm.</p>
+    <div id="qr"></div>
+    <p class="muted" id="coopLink"></p>
+  </div>
 </div>
 
 <!-- CONTROLLER-EINSTELLUNGEN -->
@@ -103,6 +117,18 @@
   </div>
 </div>
 
+<!-- GAST-ANSICHT (Handy 2): sieht Stream von Handy 1 + steuert mit -->
+<div id="guest" hidden>
+  <video id="gvideo" playsinline autoplay muted></video>
+  <div id="gstate" class="glass">Verbinde …</div>
+  <div id="gpad"></div>
+  <button id="gexit" aria-label="Trennen">✕</button>
+</div>
+
+<script src="qrcode.js"></script>
+<script src="jsQR.js"></script>
+<script src="peerjs.min.js"></script>
 <script src="app.js"></script>
+<script src="coop.js"></script>
 </body>
 </html>
