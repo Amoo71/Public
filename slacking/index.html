@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Slacking">
-<meta name="theme-color" content="#17423f">
+<meta name="theme-color" content="#0b0414">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -16,14 +16,14 @@
 </head>
 <body>
 <main id="home">
-  <div class="note">
+  <div class="card">
     <h1>Bin kurz im Meeting</h1>
     <p id="state">Einen Moment …</p>
     <button id="play" class="primary" hidden>Spielen</button>
     <button id="get" class="primary" hidden>Spiel laden</button>
     <label id="pick" class="ghost" hidden>oder eigene Datei wählen (.swf)<input id="file" type="file"></label>
   </div>
-  <section>
+  <section class="card">
     <h2>Spielstand</h2>
     <p id="saveinfo"></p>
     <div class="row">
@@ -32,7 +32,7 @@
     </div>
     <p id="msg" role="status"></p>
   </section>
-  <section id="a2hs">
+  <section id="a2hs" class="card">
     <h2>Vollbild auf dem iPhone</h2>
     <p>In Safari auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>. Von dort startet das Spiel ohne Browserleiste.</p>
   </section>
