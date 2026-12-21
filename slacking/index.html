@@ -2,133 +2,95 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Elli's Launcher</title>
+<title>Elli’s Launcher</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Elli's">
-<meta name="theme-color" content="#07060d">
+<meta name="apple-mobile-web-app-title" content="Elli’s">
+<meta name="theme-color" content="#120a26">
+<link rel="preconnect" href="https://archive.org">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></symbol>
+  <symbol id="i-two" viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3.4"/><path d="M2.5 19.5c0-3.4 2.7-5.6 6-5.6s6 2.200 6 5.600"/><path d="M15.500 5.400a3.400 3.400 0 0 1 0 6.200M17.300 14.300c2.500.6 4.200 2.500 4.200 5.200"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.800-4.600-7.800-10.300A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.800 2.500C19.800 15.400 12 20 12 20Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.800" cy="10.800" r="6.600"/><path d="m15.800 15.800 4.700 4.700"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7.500h9M17.500 7.500H20M4 16.500h2.500M11 16.500h9"/><circle cx="15.200" cy="7.500" r="2.300"/><circle cx="8.800" cy="16.500" r="2.300"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="8.500" r="4"/><path d="m11 11.300 8.500 8.200M16 16.200l2.200-2.200"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="m9.500 5 7 7-7 7"/></symbol>
+  <symbol id="i-u" viewBox="0 0 24 24"><path d="m5 14.500 7-7 7 7"/></symbol>
+  <symbol id="i-d" viewBox="0 0 24 24"><path d="m5 9.500 7 7 7-7"/></symbol>
+</defs></svg>
 
-<!-- LAUNCHER -->
+<div id="env" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><img id="amb1" alt=""><img id="amb2" alt=""></div>
+
 <main id="home">
-  <header id="top">
-    <div class="brand">
-      <span class="mark"></span>
-      <div>
-        <h1>Elli's Launcher</h1>
-        <p class="sub">Flash Arcade</p>
-      </div>
-    </div>
-    <label id="search" class="glass">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
-      <input id="q" type="search" placeholder="Suchen" autocomplete="off" autocapitalize="off">
-    </label>
-  </header>
-
-  <nav id="cats"></nav>
-  <div id="grid"></div>
-  <p id="empty" class="muted" hidden>Nichts gefunden.</p>
-
-  <footer id="foot">
-    <button id="openSaves" class="glass wide-btn">Spielstände</button>
-    <p class="hint">In Safari teilen und <b>Zum Home-Bildschirm</b> für Vollbild.</p>
-  </footer>
+  <header><h1>Elli’s Launcher</h1><button class="orb" id="openSaves" aria-label="Spielstände"><svg><use href="#i-key"/></svg></button></header>
+  <section id="vHome"><div id="hero" aria-label="Empfohlen"></div><div id="shelves"></div></section>
+  <section id="vList" hidden>
+    <label id="search" class="glass" hidden><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Suchen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Spiele suchen"></label>
+    <form id="pinForm" class="glass" hidden><label for="pin">PIN von Handy 1</label><div><input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000"><button class="pill" id="pinGo" disabled>Verbinden</button></div></form>
+    <div id="chips" hidden></div>
+    <div id="grid"></div><p id="empty" hidden></p>
+  </section>
 </main>
 
-<!-- SPIELSTAND-PANEL -->
-<div id="saves" class="sheet" hidden>
-  <div class="glass panel">
-    <button class="x" data-closesaves aria-label="Schließen">✕</button>
-    <h2>Spielstände</h2>
-    <p id="saveinfo" class="muted"></p>
-    <div class="row">
-      <button id="pkSave" class="glass">Im Passkey sichern</button>
-      <button id="pkLoad" class="glass">Mit Passkey laden</button>
-    </div>
-    <p id="msg" role="status"></p>
-  </div>
-</div>
+<nav id="dock" class="glass" aria-label="Bereiche"><i id="lens"></i>
+  <button data-tab="home" aria-label="Start"><svg><use href="#i-home"/></svg></button>
+  <button data-tab="coop" aria-label="Zu zweit"><svg><use href="#i-two"/></svg></button>
+  <button data-tab="fav" aria-label="Favoriten"><svg><use href="#i-heart"/></svg></button>
+  <button data-tab="search" aria-label="Suchen"><svg><use href="#i-search"/></svg></button>
+</nav>
 
-<!-- LADESCHIRM -->
-<div id="loader" hidden>
-  <button class="back" data-home>‹ Alle Spiele</button>
-  <div class="glass loadcard">
-    <div id="lcover" class="cover"></div>
-    <h2 id="lname">Spiel</h2>
-    <p id="state">Einen Moment …</p>
-    <div id="bar" hidden><span></span></div>
-    <button id="play" class="cta" hidden>Spielen</button>
-    <button id="get" class="cta" hidden>Laden</button>
-    <label id="pick" class="ghost" hidden>eigene .swf wählen<input id="file" type="file" accept=".swf"></label>
-  </div>
-</div>
+<div id="detail" class="scrim" hidden><div class="glass window" role="dialog" aria-modal="true" aria-labelledby="dName">
+  <div id="dCover"><img id="dImg" alt=""></div>
+  <button class="orb close" data-close aria-label="Schließen"><svg><use href="#i-x"/></svg></button>
+  <div class="dBody">
+    <h2 id="dName"></h2><p id="dSub"></p>
+    <div class="dRow"><button id="play" class="cta"><span id="playT">Spielen</span></button><button id="fav" class="orb" aria-label="Favorit" aria-pressed="false"><svg><use href="#i-heart"/></svg></button></div>
+    <p id="state" role="status"></p>
+    <label id="pick" class="quiet" hidden>Eigene SWF wählen<input id="file" type="file"></label>
+  </div></div></div>
 
-<!-- SPIEL -->
+<div id="saves" class="scrim" hidden><div class="glass window small" role="dialog" aria-modal="true" aria-label="Spielstände">
+  <button class="orb close" data-close aria-label="Schließen"><svg><use href="#i-x"/></svg></button>
+  <h2>Spielstände</h2><p id="saveinfo"></p>
+  <div class="seg2"><button id="pkSave" class="pill">Auf anderes Gerät mitnehmen</button><button id="pkLoad" class="pill">Von anderem Gerät holen</button></div>
+  <p id="msg" role="status"></p></div></div>
+
 <div id="game" hidden>
-  <nav id="gnav">
-    <button id="exit" aria-label="Beenden">✕</button>
-    <button id="kbd" aria-label="Tastatur" aria-pressed="false" hidden>⌨︎</button>
-    <button id="aLeft" class="arrowbtn" aria-label="Pfeil links" hidden>◀</button>
-    <button id="aRight" class="arrowbtn" aria-label="Pfeil rechts" hidden>▶</button>
-    <button id="wiggle" aria-label="Wackeln zum Wachbleiben" hidden>Wackeln</button>
-    <button id="cfg" aria-label="Steuerung einstellen" hidden>⚙︎</button>
-    <button id="coop" aria-label="Koop: 2. Handy verbinden" hidden>2P</button>
-    <button id="full" aria-label="Vollbild" hidden>⛶</button>
-    <span id="rotate">quer = größer</span>
-  </nav>
-  <div id="stage"></div>
-  <div id="pad" hidden></div>
-  <div id="keys" hidden></div>
+  <nav id="bar"><button id="exit" class="orb" aria-label="Beenden"><svg><use href="#i-x"/></svg></button><button id="cfg" class="orb" aria-label="Steuerung"><svg><use href="#i-gear"/></svg></button><button id="coop" class="orb" aria-label="Zweites Handy verbinden"><svg><use href="#i-two"/></svg></button><button id="full" class="orb" aria-label="Vollbild" hidden><svg><use href="#i-full"/></svg></button><span id="link" hidden></span></nav>
+  <div id="stage"></div><div id="pad"></div>
 </div>
 
-<!-- KOOP: QR auf Handy 1 -->
-<div id="coopSheet" class="sheet" hidden>
-  <div class="glass panel">
-    <button class="x" data-closecoop aria-label="Schließen">✕</button>
-    <h2>2. Spieler verbinden</h2>
-    <p class="muted" id="coopState">Mit dem anderen Handy diesen Code scannen. Spieler 2 steuert dann mit und sieht denselben Bildschirm.</p>
-    <div id="qr"></div>
-    <p class="muted" id="coopLink"></p>
-  </div>
-</div>
+<div id="cfgSheet" class="scrim" hidden><div class="glass window small" role="dialog" aria-modal="true" aria-label="Steuerung">
+  <button class="orb close" data-close aria-label="Schließen"><svg><use href="#i-x"/></svg></button>
+  <h2>Steuerung</h2>
+  <div class="seg" id="segP"><button data-p="p1">Spieler 1</button><button data-p="p2">Spieler 2</button></div>
+  <div id="map"></div><div id="picker" hidden></div>
+  <div class="seg" id="segS"><button data-s="joystick">Joystick</button><button data-s="dpad">Steuerkreuz</button></div>
+  <label class="rng">Größe<input id="size" type="range" min="80" max="140" step="5"></label>
+  <button id="reset" class="quiet">Zurücksetzen</button></div></div>
 
-<!-- CONTROLLER-EINSTELLUNGEN -->
-<div id="cfgSheet" class="sheet" hidden>
-  <div class="glass panel">
-    <button class="x" data-closecfg aria-label="Schließen">✕</button>
-    <h2>Steuerung</h2>
-    <p class="muted">Art</p>
-    <div class="row">
-      <button class="glass" data-pad="joystick">Joystick</button>
-      <button class="glass" data-pad="dpad">Steuerkreuz</button>
-    </div>
-    <p class="muted" style="margin-top:14px">Tasten</p>
-    <div class="row">
-      <button class="glass" data-map="arrows">Pfeiltasten</button>
-      <button class="glass" data-map="wasd">WASD</button>
-    </div>
-  </div>
-</div>
+<div id="coopSheet" class="scrim" hidden><div class="glass window small" role="dialog" aria-modal="true" aria-label="Zweites Handy">
+  <button class="orb close" data-close aria-label="Schließen"><svg><use href="#i-x"/></svg></button>
+  <h2>Zweites Handy</h2><p id="pinShow" aria-label="PIN"></p><div id="qr"></div><p id="coopState" role="status"></p>
+  <button id="share" class="pill" hidden>Link teilen</button></div></div>
 
-<!-- GAST-ANSICHT (Handy 2): sieht Stream von Handy 1 + steuert mit -->
 <div id="guest" hidden>
-  <video id="gvideo" playsinline autoplay muted></video>
-  <div id="gstate" class="glass">Verbinde …</div>
-  <div id="gpad"></div>
-  <button id="gexit" aria-label="Trennen">✕</button>
+  <nav id="gbar"><button id="gexit" class="orb" aria-label="Trennen"><svg><use href="#i-x"/></svg></button><button id="gcfg" class="orb" aria-label="Joystick oder Steuerkreuz"><svg><use href="#i-gear"/></svg></button><span id="gping"></span></nav>
+  <div id="gstage"><video id="gvideo" playsinline autoplay muted></video><div id="gstate" role="status"><i class="spin"></i><span></span><button id="gretry" class="pill" hidden>Neu verbinden</button></div></div><div id="gpad"></div>
 </div>
 
-<script src="qrcode.js"></script>
-<script src="jsQR.js"></script>
-<script src="peerjs.min.js"></script>
-<script src="app.js"></script>
-<script src="coop.js"></script>
+<script src="qrcode.js"></script><script src="peerjs.min.js"></script><script src="app.js"></script><script src="coop.js"></script>
 </body>
 </html>

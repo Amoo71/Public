@@ -1,421 +1,293 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const say = t => { $('msg').textContent = t; };
-const META = 'slk:meta:', CRED = META + 'cred', TIME = META + 'saved', SET = 'slk:settings';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#i-' + n); s.append(u); return s; };
+const META = 'slk:meta:', CRED = META + 'cred', TIME = META + 'saved';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(META + k)) ?? d; } catch (e) { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(META + k, JSON.stringify(v)); } catch (e) {} };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const settings = load('set', { style: 'joystick', size: 100 });
 
-/* ================= Einstellungen ================= */
-const settings = Object.assign({ pad: 'joystick', map: 'arrows' }, JSON.parse(localStorage.getItem(SET) || '{}'));
-const saveSettings = () => localStorage.setItem(SET, JSON.stringify(settings));
-
-/* ================= Spiele ================= */
-let GAMES = [], current = null, catFilter = 'Alle', queryStr = '';
-const srcs = g => [
-  'https://archive.org/download/' + g.id + '/' + encodeURIComponent(g.file),
-  'https://cors.archive.org/cors/' + g.id + '/' + encodeURIComponent(g.file)
-];
+/* ========== Spiele ========== */
+let GAMES = [], current = null, tab = 'home', cat = 'Alle', fav = load('fav', []), recent = load('recent', []);
+const byId = id => GAMES.find(g => g.id === id);
 const cover = g => 'https://archive.org/services/img/' + g.id;
-const isSlacking = g => g && g.cat === 'Slacking';
+const together = g => !!g.p2;
+const FEATURED = ['gunmayhem', 'stick-war', 'fireboy-watergirl-the-forest-temple_202401', 'learn_to_fly_2', 'flash_papaspizzeria', 'the-fancy-pants-adventure-world-3-1.50', 'strikeforceheroes_202310', 'office-slacking_5', 'run3_'];
 
-/* ================= IndexedDB ================= */
-const db = () => new Promise((ok, no) => {
-  const r = indexedDB.open('arcade', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('swf');
-  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-});
+/* ========== Speicher fuer Spieldateien ========== */
+const db = () => new Promise((ok, no) => { const r = indexedDB.open('arcade', 1); r.onupgradeneeded = () => r.result.createObjectStore('swf'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 async function idb(mode, fn) {
   const d = await db();
-  return new Promise((ok, no) => {
-    const t = d.transaction('swf', mode), q = fn(t.objectStore('swf'));
-    t.oncomplete = () => { d.close(); ok(q.result); };
-    t.onerror = t.onabort = () => { d.close(); no(t.error); };
-  });
+  return new Promise((ok, no) => { const t = d.transaction('swf', mode), q = fn(t.objectStore('swf')); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; });
 }
 const isSwf = b => b.length > 8 && 'FCZ'.includes(String.fromCharCode(b[0])) && b[1] === 87 && b[2] === 83;
-async function cached(id) { try { const v = await idb('readonly', s => s.get(id)); return v ? new Uint8Array(v) : null; } catch (e) { return null; } }
-async function keep(id, b) { try { await idb('readwrite', s => s.put(b.buffer, id)); navigator.storage?.persist?.(); } catch (e) {} }
-
-async function download(g, onProgress) {
-  let err;
-  for (const url of srcs(g)) {
+const meta = {};
+async function files(id) {   // Dateiliste beim Archive nachschlagen statt Dateinamen zu raten
+  if (meta[id]) return meta[id];
+  const r = await fetch('https://archive.org/metadata/' + id + '/files');
+  if (!r.ok) throw new Error('Archive ' + r.status);
+  const l = (await r.json()).result || [], by = re => l.filter(f => re.test(f.name)).sort((a, b) => b.size - a.size);
+  const url = f => 'https://archive.org/download/' + id + '/' + f.name.split('/').map(encodeURIComponent).join('/');
+  return meta[id] = { swf: by(/\.swf$/i).map(url), pic: by(/^(?!.*(__ia_thumb|_thumb|spectro)).*\.(png|jpe?g|gif)$/i).map(url)[0] };
+}
+async function getSwf(g, progress) {
+  try { const v = await idb('readonly', s => s.get(g.id)); if (v) return new Uint8Array(v); } catch (e) {}
+  let err = 'keine Spieldatei gefunden';
+  for (const url of (await files(g.id)).swf.slice(0, 3)) {
     try {
-      const r = await fetch(url, { mode: 'cors', redirect: 'follow' });
-      if (!r.ok) { err = 'HTTP ' + r.status; continue; }
-      const total = +r.headers.get('content-length') || 0;
-      if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); if (isSwf(b)) return b; err = 'kein Spiel'; continue; }
-      const reader = r.body.getReader(), chunks = []; let got = 0;
-      for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProgress?.(got, total); }
-      const b = new Uint8Array(got); let o = 0; for (const c of chunks) { b.set(c, o); o += c.length; }
-      if (isSwf(b)) return b; err = 'Datei ist kein Spiel';
-    } catch (e) { err = e.message || 'Netzwerkfehler'; }
+      const r = await fetch(url); if (!r.ok) { err = 'Archive ' + r.status; continue; }
+      const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; progress?.(n, total); }
+      const b = new Uint8Array(await new Blob(parts).arrayBuffer());
+      if (!isSwf(b)) { err = 'keine gültige Spieldatei'; continue; }
+      await storeSwf(g, b); return b;
+    } catch (e) { err = 'keine Verbindung zum Archive'; }
   }
-  throw new Error(err || 'nicht erreichbar');
+  throw new Error(err);
 }
+/* ========== Automatisch speichern ==========
+   Ruffle schreibt offene Spielstaende nur beim Ereignis "pagehide". Das loesen wir alle
+   5 Sekunden und beim Wegwischen selbst aus. Eine zweite Kopie liegt in IndexedDB. */
+let saved = '';
+function autosave() {
+  if (player) window.dispatchEvent(new Event('pagehide'));
+  const s = saves(), j = JSON.stringify(s); if (j === saved || j === '{}') return;
+  saved = j; localStorage.setItem(TIME, Date.now()); idb('readwrite', o => o.put({ t: Date.now(), s }, 'spielstaende')).catch(() => {});
+}
+async function restore() {   // fehlt etwas im Browserspeicher, kommt es aus der Kopie zurueck
+  try { const c = await idb('readonly', o => o.get('spielstaende')); for (const [k, v] of Object.entries(c?.s || {})) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (e) {}
+  saved = JSON.stringify(saves());
+}
+function adopt(g) {   // Staende aus der alten Version lagen fuer alle Spiele unter einem Namen
+  if (!g.old) return; const a = location.hostname + '/game.swf/', b = location.hostname + '/' + g.id + '.swf/', ks = Object.keys(localStorage);
+  if (!ks.some(k => k.startsWith(b))) for (const k of ks) if (k.startsWith(a)) localStorage.setItem(b + k.slice(a.length), localStorage.getItem(k));
+}
+async function storeSwf(g, b) { try { await idb('readwrite', s => s.put(b.buffer, g.id)); navigator.storage?.persist?.(); } catch (e) {} }
 
-/* ================= Launcher ================= */
-function cats() {
-  const seen = []; for (const g of GAMES) if (!seen.includes(g.cat)) seen.push(g.cat);
-  return ['Alle', ...seen];
+/* ========== Launcher ========== */
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '60px' });
+function tile(g, i) {
+  const t = el('button', 'tile'); t.style.setProperty('--i', i % 8); t.setAttribute('aria-label', g.name);
+  const im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.src = cover(g); im.onerror = () => im.remove();
+  t.append(im, el('span', 'cap', g.name)); if (together(g)) { const b = el('span', 'duo'); b.append(icon('two')); t.append(b); }
+  t.onclick = () => openGame(g, t); seen.observe(t); return t;
 }
-function buildCats() {
-  const host = $('cats'); host.textContent = '';
-  for (const c of cats()) {
-    const b = document.createElement('button'); b.className = 'chip' + (c === catFilter ? ' on' : '');
-    b.textContent = c; b.onclick = () => { catFilter = c; buildCats(); buildGrid(); }; host.append(b);
+function heroCards() {
+  const h = $('hero'); h.textContent = '';
+  for (const g of FEATURED.map(byId).filter(Boolean)) {
+    const c = el('button', 'hcard'); c.game = g; c.setAttribute('aria-label', g.name);
+    const im = el('img'); im.alt = ''; im.src = cover(g); c.append(im, el('span', 'htitle', g.name)); c.onclick = () => openGame(g, c); h.append(c);
+    files(g.id).then(f => { if (f.pic) { const p = new Image(); p.onload = () => im.src = f.pic; p.src = f.pic; } }).catch(() => {});
   }
+  h.onscroll = () => { if (!h.tick) h.tick = requestAnimationFrame(tilt); }; tilt();
 }
-function buildGrid() {
-  const grid = $('grid'); grid.textContent = '';
-  const q = queryStr.trim().toLowerCase();
-  const list = GAMES.filter(g => (catFilter === 'Alle' || g.cat === catFilter) && (!q || g.name.toLowerCase().includes(q)));
-  $('empty').hidden = list.length > 0;
-  for (const g of list) {
-    const t = document.createElement('button'); t.className = 'tile';
-    const img = document.createElement('img'); img.loading = 'lazy'; img.alt = g.name; img.src = cover(g);
-    img.onerror = () => { img.remove(); const f = document.createElement('div'); f.className = 'fallback'; f.textContent = g.name; t.prepend(f); };
-    const cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = g.name;
-    t.append(img, cap);
-    if (g.tested) { const d = document.createElement('span'); d.className = 'dot'; t.append(d); }
-    t.onclick = () => openGame(g); grid.append(t);
+let centre = null;
+function tilt() {   // Karussell: Karten drehen sich je nach Abstand zur Mitte in den Raum
+  const h = $('hero'); h.tick = 0; const mid = h.scrollLeft + h.clientWidth / 2; let best = null, bd = 1e9;
+  for (const c of h.children) {
+    const d = (c.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth, k = Math.max(-1.6, Math.min(1.6, d));
+    if (!calm) c.style.transform = `translateX(${-k * 9}%) translateZ(${-Math.abs(k) * 130}px) rotateY(${-k * 30}deg)`;
+    c.firstChild.style.transform = `scale(1.18) translateX(${k * 7}%)`; c.lastChild.style.opacity = 1 - Math.min(1, Math.abs(k) * 1.8);
+    if (Math.abs(d) < bd) { bd = Math.abs(d); best = c; }
   }
+  if (best && best.game !== centre) { centre = best.game; ambient(centre); }
 }
-async function loadGames() {
-  try { GAMES = (await (await fetch('games.json')).json()).games || []; } catch (e) { GAMES = []; }
-  buildCats(); buildGrid(); updateSaveInfo();
+let ambOn = 0;
+function ambient(g) { const a = $(ambOn ? 'amb1' : 'amb2'), b = $(ambOn ? 'amb2' : 'amb1'); a.onload = () => { a.classList.add('on'); b.classList.remove('on'); }; a.src = cover(g); ambOn ^= 1; }
+function shelves() {
+  const s = $('shelves'); s.textContent = '';
+  const add = (name, list) => { if (!list.length) return; const r = el('section', 'shelf'), row = el('div', 'row'), h = el('button', 'more'); h.append(el('h2', '', name), icon('r')); h.onclick = () => { cat = name; go('search'); }; if (name === 'Zuletzt') h.disabled = true; list.forEach((g, i) => row.append(tile(g, i))); r.append(h, row); s.append(r); };
+  add('Zuletzt', recent.map(byId).filter(Boolean));
+  for (const c of cats()) add(c, GAMES.filter(g => g.cat === c));
 }
-$('q').addEventListener('input', e => { queryStr = e.target.value; buildGrid(); });
-
-function show(view) { for (const v of ['home', 'loader', 'game']) $(v).hidden = v !== view; }
-document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => { stop(); show('home'); updateSaveInfo(); });
-$('openSaves').onclick = () => { updateSaveInfo(); $('saves').hidden = false; };
-document.querySelectorAll('[data-closesaves]').forEach(b => b.onclick = () => $('saves').hidden = true);
-$('saves').addEventListener('click', e => { if (e.target === $('saves')) $('saves').hidden = true; });
-
-/* ================= Spiel öffnen ================= */
-let swf = null, downloading = false;
-async function openGame(g) {
-  current = g; swf = null;
-  $('lname').textContent = g.name;
-  $('lcover').style.backgroundImage = 'url(' + cover(g) + ')';
-  show('loader');
-  $('play').hidden = $('get').hidden = $('pick').hidden = $('bar').hidden = true;
-  $('state').textContent = 'Suche auf dem Gerät …';
-  const c = await cached(g.id);
-  if (c) { swf = c; $('state').textContent = 'Bereit.'; $('play').hidden = false; return; }
-  autoLoad(false);
+const cats = () => [...new Set(GAMES.map(g => g.cat))];
+function list() {
+  const q = $('q').value.trim().toLowerCase(), g = $('grid'); g.textContent = '';
+  const l = GAMES.filter(x => tab === 'coop' ? together(x) : tab === 'fav' ? fav.includes(x.id) : (q ? x.name.toLowerCase().includes(q) : cat === 'Alle' || x.cat === cat));
+  l.forEach((x, i) => g.append(tile(x, i))); $('empty').hidden = !!l.length;
+  $('empty').textContent = tab === 'fav' ? 'Tippe bei einem Spiel auf das Herz.' : 'Nichts gefunden.';
 }
-async function autoLoad(thenPlay) {
-  if (downloading) return;
-  downloading = true;
-  $('get').disabled = true; $('get').hidden = $('pick').hidden = $('play').hidden = true;
-  $('bar').hidden = false; const fill = $('bar').firstElementChild; fill.style.width = '0%';
-  $('state').textContent = 'Wird geladen …';
-  try {
-    const b = await download(current, (got, total) => {
-      if (total) { fill.style.width = Math.round(got / total * 100) + '%'; $('state').textContent = 'Wird geladen … ' + Math.round(got / total * 100) + ' %'; }
-      else $('state').textContent = 'Wird geladen … ' + Math.round(got / 1024) + ' KB';
-    });
-    swf = b; await keep(current.id, b);
-    downloading = false; $('bar').hidden = true;
-    $('state').textContent = 'Bereit – bleibt offline auf dem Gerät.';
-    $('play').hidden = false; if (thenPlay) $('play').click();
-  } catch (e) {
-    downloading = false; $('bar').hidden = true;
-    $('state').textContent = 'Laden fehlgeschlagen (' + e.message + '). Eigene .swf wählen:';
-    $('get').hidden = false; $('get').disabled = false; $('pick').hidden = false;
-  }
+function chips() { const h = $('chips'); h.textContent = ''; for (const c of ['Alle', ...cats()]) { const b = el('button', 'chip', c); b.setAttribute('aria-pressed', c === cat); b.onclick = () => { cat = c; $('q').value = ''; chips(); swap(list); }; h.append(b); } }
+const swap = fn => document.startViewTransition && !calm ? document.startViewTransition(fn) : fn();
+function go(t) {
+  tab = t; const b = document.querySelector(`#dock [data-tab=${t}]`);
+  document.querySelectorAll('#dock button').forEach(x => x.setAttribute('aria-current', x === b)); $('lens').style.transform = `translateX(${b.offsetLeft - 6}px)`;
+  $('vHome').hidden = t !== 'home'; $('vList').hidden = t === 'home'; $('search').hidden = $('chips').hidden = t !== 'search'; $('pinForm').hidden = t !== 'coop';
+  scrollTo(0, 0); if (t === 'home') { shelves(); tilt(); } else { if (t === 'search') chips(); list(); }
 }
-$('get').onclick = () => autoLoad(true);
-$('file').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  const b = new Uint8Array(await f.arrayBuffer());
-  if (!isSwf(b)) { $('state').textContent = 'Keine SWF-Datei.'; return; }
-  swf = b; if (current) await keep(current.id, b);
-  $('state').textContent = 'Bereit.'; $('play').hidden = false; $('get').hidden = $('pick').hidden = true;
-};
+document.querySelectorAll('#dock button').forEach(b => b.onclick = () => { if (b.dataset.tab === 'search' && tab !== 'search') { cat = 'Alle'; $('q').value = ''; } go(b.dataset.tab); });
+$('q').oninput = list;
+// Lichtreflex folgt dem Finger
+addEventListener('pointermove', e => { document.documentElement.style.setProperty('--lx', e.clientX / innerWidth * 100 + '%'); document.documentElement.style.setProperty('--ly', e.clientY / innerHeight * 100 + '%'); }, { passive: true });
 
-/* ================= Spielstände ================= */
-function saves() {
-  const o = {};
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i); if (k.startsWith(META) || k === SET) continue;
-    const v = localStorage.getItem(k); if (v && v.startsWith('AL8')) o[k] = v;
-  }
-  return o;
+/* ========== Fenster ========== */
+function openWin(id) { const w = $(id); clearTimeout(w.t); w.hidden = false; w.offsetWidth; w.classList.add('open'); }
+function closeWin(id) { const w = $(id); w.classList.remove('open'); w.t = setTimeout(() => w.hidden = true, calm ? 0 : 280); }
+document.querySelectorAll('.scrim').forEach(w => w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-close]')) closeWin(w.id); }));
+addEventListener('keydown', e => { if (e.key === 'Escape' && e.isTrusted) document.querySelectorAll('.scrim.open').forEach(w => closeWin(w.id)); });
+
+/* ========== Spielfenster ========== */
+const KIND = { m: 'Touch', k: 'Joystick', a: 'Joystick und Touch', s: 'Touch und Tasten' };
+function openGame(g, from) {
+  current = g; $('dName').textContent = g.name; $('dSub').textContent = g.cat + ' · ' + KIND[g.kind] + (together(g) ? ' · 2 Spieler' : '');
+  $('state').textContent = ''; $('pick').hidden = true; busyPlay(null);
+  const im = $('dImg'); im.src = cover(g); files(g.id).then(f => { if (f.pic && current === g) im.src = f.pic; }).catch(() => {});
+  heart(); ambient(g);
+  if (from) { const r = from.getBoundingClientRect(); $('detail').style.setProperty('--ox', r.left + r.width / 2 - innerWidth / 2 + 'px'); $('detail').style.setProperty('--oy', r.top + r.height / 2 - innerHeight / 2 + 'px'); }
+  openWin('detail');
 }
-let lastSaves = '';
-function track() { const s = JSON.stringify(saves()); if (s !== lastSaves) { lastSaves = s; if (s !== '{}') localStorage.setItem(TIME, Date.now()); } }
-function updateSaveInfo() {
-  const n = Object.keys(saves()).length, t = +localStorage.getItem(TIME);
-  $('saveinfo').textContent = n
-    ? 'Automatisch gespeichert' + (t ? ', zuletzt ' + new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '') + '.'
-    : 'Spielstände bleiben automatisch auf diesem Gerät.';
-}
-
-/* ================= Passkey ================= */
-const rnd = n => crypto.getRandomValues(new Uint8Array(n));
-const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
-const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const pipe = async (b, t) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(t)).arrayBuffer());
-const pack = o => pipe(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate'));
-const unpack = async b => JSON.parse(new TextDecoder().decode(await pipe(b, new DecompressionStream('deflate'))));
-const getCred = (large, id) => navigator.credentials.get({ publicKey: { challenge: rnd(32), userVerification: 'required', allowCredentials: id ? [{ type: 'public-key', id }] : [], extensions: { largeBlob: large } } });
-async function busy(fn) { $('pkSave').disabled = $('pkLoad').disabled = true; try { await fn(); } catch (e) { say(e.name === 'NotAllowedError' ? 'Abgebrochen.' : 'Fehler: ' + e.message); } $('pkSave').disabled = $('pkLoad').disabled = false; }
-$('pkSave').onclick = () => busy(async () => {
-  const s = saves(), cr = localStorage.getItem(CRED);
-  if (!cr) {
-    const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: "Elli's Launcher" }, user: { id: rnd(16), name: 'Spielstand', displayName: 'Spielstand' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, extensions: { largeBlob: { support: 'preferred' } } } });
-    if (!c.getClientExtensionResults().largeBlob?.supported) return say('Dieser Passkey kann keine Spielstände aufnehmen. Lokal bleibt alles gesichert.');
-    localStorage.setItem(CRED, b64(c.rawId)); return say('Passkey angelegt. Nochmal „Im Passkey sichern" tippen.');
-  }
-  if (!Object.keys(s).length) return say('Noch kein Spielstand.');
-  const blob = await pack({ v: 1, t: +localStorage.getItem(TIME) || Date.now(), s });
-  const r = await getCred({ write: blob }, un64(cr));
-  say(r.getClientExtensionResults().largeBlob?.written ? 'Im Passkey gesichert.' : 'Nicht angenommen, lokal bleibt er.');
-});
-$('pkLoad').onclick = () => busy(async () => {
-  const r = await getCred({ read: true }); localStorage.setItem(CRED, b64(r.rawId));
-  const blob = r.getClientExtensionResults().largeBlob?.blob; if (!blob) return say('Kein Spielstand im Passkey.');
-  const d = await unpack(blob), when = new Date(d.t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
-  const mine = saves();
-  if (Object.keys(mine).length && JSON.stringify(mine) !== JSON.stringify(d.s) && !confirm('Lokalen Stand durch Passkey (' + when + ') ersetzen?')) return say('Nichts geändert.');
-  Object.keys(mine).forEach(k => localStorage.removeItem(k));
-  for (const [k, v] of Object.entries(d.s)) if (!k.startsWith(META)) localStorage.setItem(k, v);
-  localStorage.setItem(TIME, d.t); lastSaves = JSON.stringify(saves()); updateSaveInfo(); say('Geladen (' + when + ').');
-});
-if (!window.PublicKeyCredential) { $('pkSave').disabled = $('pkLoad').disabled = true; }
-
-/* ================= Ruffle ================= */
-window.RufflePlayer = window.RufflePlayer || {};
-window.RufflePlayer.config = { publicPath: 'ruffle/', autoplay: 'on', unmuteOverlay: 'hidden', letterbox: 'on', splashScreen: false, contextMenu: 'off', allowScriptAccess: false, allowNetworking: 'internal', openUrlMode: 'deny', scale: 'showAll', quality: 'high', forceScale: true, polyfills: false, showSwfDownload: false };
-let player = null, timer = 0, lib = null;
-const loadRuffle = () => lib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ruffle/ruffle.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(new Error('Ruffle fehlt')); }; document.head.append(s); });
-
+const heart = () => $('fav').setAttribute('aria-pressed', fav.includes(current.id));
+$('fav').onclick = () => { fav = fav.includes(current.id) ? fav.filter(x => x !== current.id) : [current.id, ...fav]; keep('fav', fav); heart(); if (tab === 'fav') list(); };
+function busyPlay(p) { const b = $('play'); b.disabled = p !== null; b.style.setProperty('--p', (p || 0) * 100 + '%'); $('playT').textContent = p === null ? 'Spielen' : p < 1 ? Math.round(p * 100) + ' %' : 'Startet'; }
 $('play').onclick = async () => {
-  if (!swf) return; $('play').disabled = true;
-  try {
-    await loadRuffle(); show('game');
-    player = window.RufflePlayer.newest().createPlayer();
-    $('stage').append(player);
-    await player.ruffle().load({ data: swf, swfFileName: 'game.swf' });
-    player.focus?.(); timer = setInterval(track, 2000); cacheAssets();
-    setupControls(current);
-  } catch (e) { stop(); show('loader'); $('state').textContent = 'Start fehlgeschlagen: ' + e.message; }
-  $('play').disabled = false;
+  const g = current; busyPlay(0); $('state').textContent = '';
+  try { const b = await getSwf(g, (n, t) => { if (current === g) busyPlay(t ? Math.min(.99, n / t) : .5); }); if (current !== g || $('detail').hidden) return busyPlay(null); busyPlay(1); await start(g, b); }
+  catch (e) { $('state').textContent = 'Geht gerade nicht: ' + e.message + '.'; $('pick').hidden = false; }
+  busyPlay(null);
 };
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; const b = new Uint8Array(await f.arrayBuffer());
+  if (!isSwf(b)) { $('state').textContent = 'Das ist keine SWF-Datei.'; return; } await storeSwf(current, b); $('play').click();
+};
+
+/* ========== Ruffle ========== */
+window.RufflePlayer = window.RufflePlayer || {};
+window.RufflePlayer.config = { publicPath: 'ruffle/', autoplay: 'on', unmuteOverlay: 'hidden', letterbox: 'on', splashScreen: false, contextMenu: 'off', allowScriptAccess: false, allowNetworking: 'internal', openUrlMode: 'deny', scale: 'showAll', quality: 'medium', forceScale: true, polyfills: false, showSwfDownload: false, warnOnUnsupportedContent: false };
+let player = null, timer = 0, lib = null, wake = null;
+const loadRuffle = () => lib ||= new Promise((ok, no) => { const s = el('script'); s.src = 'ruffle/ruffle.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(new Error('Player lädt nicht')); }; document.head.append(s); });
+const canvas = () => player?.shadowRoot?.querySelector('canvas');   // steckt im Shadow DOM
+async function start(g, data) {
+  await loadRuffle(); stop(); await restore(); adopt(g);
+  $('game').hidden = false; $('game').dataset.kind = g.kind; document.body.classList.add('playing');
+  try {
+    player = window.RufflePlayer.newest().createPlayer(); $('stage').append(player);
+    const p = player; player.addEventListener('loadedmetadata', () => { const m = p.ruffle().metadata; if (m?.width > 0) $('game').style.setProperty('--ar', m.width / m.height); });
+    await player.ruffle().load({ data, swfFileName: g.id + '.swf' });
+  } catch (e) { stop(); throw e; }
+  closeWin('detail'); buildPad(); focusGame(); timer = setInterval(autosave, 5000); cacheAssets();
+  recent = [g.id, ...recent.filter(x => x !== g.id)].slice(0, 12); keep('recent', recent);
+  try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
+}
 function stop() {
-  clearInterval(timer);
-  if (window.coopStop) coopStop();
+  clearInterval(timer); K.clear(); autosave(); window.coopStop?.(); wake?.release?.().catch(() => {}); wake = null;
   if (player) { player.remove(); player = null; }
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  track(); updateSaveInfo();
+  $('game').hidden = true; $('pad').textContent = ''; document.body.classList.remove('playing'); autosave();
 }
-$('exit').onclick = () => { stop(); show('loader'); $('play').hidden = !swf; };
-addEventListener('pagehide', () => { if (player) stop(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && player) track(); });
-if (document.documentElement.requestFullscreen && !matchMedia('(display-mode:standalone)').matches) {
-  $('full').hidden = false;
-  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('game').requestFullscreen().catch(() => {});
-}
-if (navigator.standalone || matchMedia('(display-mode:standalone)').matches) { const h = document.querySelector('.hint'); if (h) h.hidden = true; }
+$('exit').onclick = () => { stop(); if (tab === 'home') shelves(); };
+addEventListener('pagehide', e => { if (e.isTrusted) { K.clear(); setTimeout(autosave); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { K.clear(); autosave(); } });
+const focusGame = () => { if (player && document.activeElement !== player) player.focus({ preventScroll: true }); };
+if (document.documentElement.requestFullscreen) { $('full').hidden = false; $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('game').requestFullscreen().catch(() => {}); }
+for (const id of ['game', 'guest']) for (const t of ['gesturestart', 'contextmenu', 'selectstart']) $(id).addEventListener(t, e => e.preventDefault());
 
-/* Gesten aus */
-for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu']) $('game').addEventListener(t, e => e.preventDefault());
-let lastTap = 0;
-$('game').addEventListener('touchend', e => { const n = Date.now(); if (n - lastTap < 350) e.preventDefault(); lastTap = n; }, { passive: false });
-$('stage').addEventListener('pointerdown', () => player?.focus?.());
-
-/* ================= Tasten an Ruffle ================= */
-function keyTarget() { return (player && (player.querySelector('canvas') || player)) || document.body; }
-function key(type, k, code, keyCode) { keyTarget().dispatchEvent(new KeyboardEvent(type, { key: k, code, keyCode, which: keyCode, bubbles: true, cancelable: true, view: window })); }
-// aktive Tasten verfolgen, damit kein "haengenbleiben"
-const held = new Set();
-function press(def) { const [k, code, kc] = def; if (held.has(code)) return; held.add(code); player?.focus?.(); key('keydown', k, code, kc); }
-function release(def) { const [k, code, kc] = def; if (!held.has(code)) return; held.delete(code); key('keyup', k, code, kc); }
-function releaseAll() { for (const c of [...held]) { } held.clear(); }
-
-const KEYDEF = {
-  up: ['ArrowUp', 'ArrowUp', 38], down: ['ArrowDown', 'ArrowDown', 40], left: ['ArrowLeft', 'ArrowLeft', 37], right: ['ArrowRight', 'ArrowRight', 39],
-  w: ['w', 'KeyW', 87], a: ['a', 'KeyA', 65], s: ['s', 'KeyS', 83], d: ['d', 'KeyD', 68],
-  space: [' ', 'Space', 32], ctrl: ['Control', 'ControlLeft', 17], shift: ['Shift', 'ShiftLeft', 16],
-  x: ['x', 'KeyX', 88], z: ['z', 'KeyZ', 90], enter: ['Enter', 'Enter', 13]
+/* ========== Tasten ========== */
+const KEY = { up: ['ArrowUp', 'ArrowUp', 38], down: ['ArrowDown', 'ArrowDown', 40], left: ['ArrowLeft', 'ArrowLeft', 37], right: ['ArrowRight', 'ArrowRight', 39], space: [' ', 'Space', 32], ctrl: ['Control', 'ControlLeft', 17], shift: ['Shift', 'ShiftLeft', 16], enter: ['Enter', 'Enter', 13], esc: ['Escape', 'Escape', 27], '[': ['[', 'BracketLeft', 219], ']': [']', 'BracketRight', 221], ',': [',', 'Comma', 188], '.': ['.', 'Period', 190], '/': ['/', 'Slash', 191], '+': ['+', 'NumpadAdd', 107], back: ['Backspace', 'Backspace', 8] };
+for (const c of 'abcdefghijklmnopqrstuvwxyz') KEY[c] = [c, 'Key' + c.toUpperCase(), c.toUpperCase().charCodeAt(0)];
+for (const n of '0123456789') { KEY[n] = [n, 'Digit' + n, 48 + +n]; KEY['num' + n] = [n, 'Numpad' + n, 96 + +n]; }
+const LABEL = { up: '↑', down: '↓', left: '←', right: '→', space: 'Leer', ctrl: 'Strg', shift: 'Shift', enter: 'Enter', esc: 'Esc', back: '⌫' };
+const label = k => k ? LABEL[k] || (k.startsWith('num') ? 'N' + k[3] : k.toUpperCase()) : '–';
+/* Jede Taste bleibt mindestens 110 ms unten: Flash-Spiele fragen nur 12- bis 30-mal
+   pro Sekunde ab, ein kurzer Tipp ginge sonst zwischen zwei Bildern verloren. */
+const K = {
+  h: new Map(),
+  send(t, k) { const [key, code, keyCode] = KEY[k]; player?.dispatchEvent(new KeyboardEvent(t, { key, code, keyCode, which: keyCode, bubbles: true, composed: true, cancelable: true })); },
+  down(k) { if (!KEY[k]) return; focusGame(); let s = this.h.get(k); if (s?.off) { clearTimeout(s.off); this.send('keyup', k); s = null; } if (s) { s.n++; return; } this.h.set(k, { n: 1, t: performance.now() }); this.send('keydown', k); },
+  up(k) { const s = this.h.get(k); if (!s || s.off || --s.n > 0) return; const fin = () => { this.h.delete(k); this.send('keyup', k); }, w = 110 - (performance.now() - s.t); if (w > 0) s.off = setTimeout(fin, w); else fin(); },
+  clear() { for (const [k, s] of this.h) { clearTimeout(s.off); this.send('keyup', k); } this.h.clear(); }
 };
 
-/* ================= Controller (Joystick/D-Pad) ================= */
-// Richtungs-Tastensatz je nach Mapping (arrows oder wasd)
-function dirKeys() {
-  return settings.map === 'wasd'
-    ? { up: KEYDEF.w, down: KEYDEF.s, left: KEYDEF.a, right: KEYDEF.d }
-    : { up: KEYDEF.up, down: KEYDEF.down, left: KEYDEF.left, right: KEYDEF.right };
-}
-let joyState = { up: false, down: false, left: false, right: false };
-function applyDir(next) {
-  const dk = dirKeys();
-  for (const d of ['up', 'down', 'left', 'right']) {
-    if (next[d] && !joyState[d]) press(dk[d]);
-    else if (!next[d] && joyState[d]) release(dk[d]);
-  }
-  joyState = next;
-  if (window.coopIsController) coopSendDir(next);   // als 2. Controller: Richtung senden
-}
+/* ========== Belegung je Spiel und Spieler: [hoch, runter, links, rechts, A, B, C] ========== */
+const SLOT = ['u', 'd', 'l', 'r', 'A', 'B', 'C'];
+const base = (g, p) => g[p] || (p === 'p2' ? g.p1 : null) || (g.kind === 's' ? [null, null, 'left', 'right', null, null, null] : g.kind === 'k' || g.kind === 'a' ? ['up', 'down', 'left', 'right', 'space', null, null] : [null, null, null, null, null, null, null]);
+const mapOf = (g, p) => load('ctl:' + g.id, {})[p] || base(g, p);
 
-function setupControls(g) {
-  const pad = $('pad'); pad.innerHTML = '';
-  const slack = isSlacking(g);
-  // Slacking-Spiele: Tastatur + Wackeln + einzelne Pfeiltasten (kein Joystick)
-  $('kbd').hidden = !slack;
-  $('wiggle').hidden = !slack;
-  $('aLeft').hidden = !slack;
-  $('aRight').hidden = !slack;
-  $('cfg').hidden = slack;        // Controller-Einstellungen nur wenn Controller sichtbar
-  $('coop').hidden = slack;       // Koop nur bei Spielen mit Controller
-  if (slack) { pad.hidden = true; $('keys').hidden = true; return; }
-  pad.hidden = false;
-  buildPad();
+/* ========== Bedienfeld (auch fuer das zweite Handy) ========== */
+function press(b, on, off) {
+  let id = null;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { b.setPointerCapture(id); } catch (x) {} b.classList.add('on'); navigator.vibrate?.(8); on(); });
+  const end = e => { if (e.pointerId !== id) return; id = null; b.classList.remove('on'); off(); };
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, end);
 }
-
-/* Joystick links, Aktionstasten rechts */
+function stick(send) {
+  const j = el('div', 'joy'), s = el('i'); j.append(s); let id = null, st = '';
+  const set = (x, y) => { const d = Math.hypot(x, y), r = j.offsetWidth * .34, k = d > r ? r / d : 1; s.style.transform = `translate(${x * k}px,${y * k}px)`; let n = ''; if (d > j.offsetWidth * .13) { const a = Math.atan2(y, x) / Math.PI * 4; const o = Math.round(a); n = ['r', 'rd', 'd', 'ld', 'l', 'lu', 'u', 'ru'][(o + 8) % 8]; } apply(n); };
+  const apply = n => { if (n === st) return; for (const c of 'udlr') if (st.includes(c) !== n.includes(c)) send(c, n.includes(c)); st = n; };
+  const mv = e => { const r = j.getBoundingClientRect(); set(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); };
+  j.addEventListener('pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; try { j.setPointerCapture(id); } catch (x) {} j.classList.add('on'); mv(e); });
+  j.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; j.classList.remove('on'); s.style.transform = ''; apply(''); };
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) j.addEventListener(t, end);
+  return j;
+}
+function cross(send) { const d = el('div', 'dpad'); for (const c of 'udlr') { const b = el('button', 'k ' + c); b.append(icon(c)); b.setAttribute('aria-label', { u: 'Hoch', d: 'Runter', l: 'Links', r: 'Rechts' }[c]); press(b, () => send(c, true), () => send(c, false)); d.append(b); } return d; }
+function padInto(host, m, send) {   // m = welche der 7 Plaetze belegt sind
+  host.textContent = ''; host.style.setProperty('--s', settings.size / 100);
+  const L = el('div', 'side'), R = el('div', 'side btns'); host.append(L, R);
+  if (m.slice(0, 4).some(Boolean)) L.append(settings.style === 'dpad' ? cross(send) : stick(send));
+  m.slice(4).forEach((k, i) => { if (!k) return; const b = el('button', 'k act n' + i, 'ABC'[i]); press(b, () => send('ABC'[i], true), () => send('ABC'[i], false)); R.append(b); });
+}
 function buildPad() {
-  const pad = $('pad'); pad.innerHTML = '';
-  pad.dataset.mode = settings.pad;
-  // linke Seite: Joystick ODER D-Pad
-  const left = document.createElement('div'); left.className = 'pad-left';
-  if (settings.pad === 'joystick') left.append(makeJoystick());
-  else left.append(makeDpad());
-  // rechte Seite: Aktionstasten (kontextuell sinnvolle Defaults)
-  const right = document.createElement('div'); right.className = 'pad-right';
-  right.append(makeBtn('A', KEYDEF.space), makeBtn('B', settings.map === 'wasd' ? KEYDEF.space : KEYDEF.x), makeBtn('↑', dirKeys().up, true));
-  pad.append(left, right);
-}
-function makeJoystick() {
-  const base = document.createElement('div'); base.className = 'joy';
-  const stick = document.createElement('div'); stick.className = 'joy-stick'; base.append(stick);
-  let active = null, cx = 0, cy = 0, R = 46;
-  const set = (dx, dy) => {
-    const dist = Math.hypot(dx, dy) || 1, cl = Math.min(dist, R);
-    const nx = dx / dist * cl, ny = dy / dist * cl;
-    stick.style.transform = 'translate(' + nx + 'px,' + ny + 'px)';
-    const dead = 14;
-    applyDir({ left: dx < -dead, right: dx > dead, up: dy < -dead, down: dy > dead });
-  };
-  const reset = () => { stick.style.transform = ''; applyDir({ up: false, down: false, left: false, right: false }); };
-  base.addEventListener('pointerdown', e => { e.preventDefault(); active = e.pointerId; base.setPointerCapture(e.pointerId); const r = base.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; R = r.width / 2 - 4; set(e.clientX - cx, e.clientY - cy); });
-  base.addEventListener('pointermove', e => { if (e.pointerId === active) set(e.clientX - cx, e.clientY - cy); });
-  const up = e => { if (e.pointerId === active) { active = null; reset(); } };
-  base.addEventListener('pointerup', up); base.addEventListener('pointercancel', up);
-  return base;
-}
-function makeDpad() {
-  const d = document.createElement('div'); d.className = 'dpad';
-  const mk = (dir, label) => {
-    const b = document.createElement('button'); b.className = 'dbtn d-' + dir; b.textContent = label;
-    const on = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); const n = { ...joyState }; n[dir] = true; applyDir(n); };
-    const off = () => { if (b.classList.contains('on')) { b.classList.remove('on'); const n = { ...joyState }; n[dir] = false; applyDir(n); } };
-    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
-    return b;
-  };
-  d.append(mk('up', '▲'), mk('left', '◀'), mk('right', '▶'), mk('down', '▼'));
-  return d;
-}
-function makeBtn(label, def, isDir) {
-  const b = document.createElement('button'); b.className = 'abtn'; b.textContent = label;
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); press(def); if (window.coopIsController) coopSendBtn(def[1], true); });
-  const off = () => { if (b.classList.contains('on')) { b.classList.remove('on'); release(def); if (window.coopIsController) coopSendBtn(def[1], false); } };
-  b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
-  return b;
+  const g = current, host = $('pad'), m = mapOf(g, 'p1'); K.clear(); host.className = '';
+  if (g.kind === 's') {
+    host.textContent = ''; host.className = 'slack'; host.style.setProperty('--s', settings.size / 100);
+    const add = (cls, k, content) => { const b = el('button', 'k ' + cls); b.append(content); b.setAttribute('aria-label', label(k)); press(b, () => K.down(k), () => K.up(k)); return b; };
+    const nums = el('div', 'nums'); for (const c of '1234567890+') nums.append(add('num', c, c));
+    host.append(add('arrow l', m[2] || 'left', icon('l')), nums, add('arrow r', m[3] || 'right', icon('r')));
+  } else { host.classList.toggle('none', !m.some(Boolean)); padInto(host, m, (s, on) => { const k = m[SLOT.indexOf(s)]; if (k) on ? K.down(k) : K.up(k); }); }
+  window.coopHello?.();
 }
 
-/* Controller-Einstellungen */
-$('cfg').onclick = () => $('cfgSheet').hidden = false;
-document.querySelectorAll('[data-closecfg]').forEach(b => b.onclick = () => $('cfgSheet').hidden = true);
-function syncCfgUI() {
-  document.querySelectorAll('[data-pad]').forEach(b => b.classList.toggle('on', b.dataset.pad === settings.pad));
-  document.querySelectorAll('[data-map]').forEach(b => b.classList.toggle('on', b.dataset.map === settings.map));
+/* ========== Steuerung einstellen ========== */
+let who = 'p1', slot = -1;
+const PICK = ['up', 'down', 'left', 'right', 'space', 'enter', 'shift', 'ctrl', ...'abcdefghijklmnopqrstuvwxyz1234567890[],./+', 'num0', 'num1', 'num2', 'num3', 'num4', 'num5'];
+function cfgUI() {
+  const m = mapOf(current, who); document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === who)); document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === settings.style)); $('size').value = settings.size;
+  const h = $('map'); h.textContent = '';
+  SLOT.forEach((s, i) => { const b = el('button', 'slot s' + s); b.setAttribute('aria-pressed', i === slot); b.append('udlr'.includes(s) ? icon(s) : el('b', '', s), el('span', '', label(m[i]))); b.onclick = () => { slot = slot === i ? -1 : i; cfgUI(); }; h.append(b); });
+  const p = $('picker'); p.hidden = slot < 0; p.textContent = '';
+  if (slot >= 0) for (const k of [null, ...PICK]) { const b = el('button', 'pk', label(k)); b.onclick = () => { const c = load('ctl:' + current.id, {}); c[who] = m.map((x, i) => i === slot ? k : x); keep('ctl:' + current.id, c); slot = -1; cfgUI(); buildPad(); }; p.append(b); }
 }
-document.querySelectorAll('[data-pad]').forEach(b => b.onclick = () => { settings.pad = b.dataset.pad; saveSettings(); syncCfgUI(); buildPad(); });
-document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => { settings.map = b.dataset.map; saveSettings(); syncCfgUI(); });
+$('cfg').onclick = () => { K.clear(); slot = -1; who = 'p1'; cfgUI(); openWin('cfgSheet'); };
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { who = b.dataset.p; slot = -1; cfgUI(); });
+document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { settings.style = b.dataset.s; keep('set', settings); cfgUI(); buildPad(); });
+$('size').oninput = e => { settings.size = +e.target.value; keep('set', settings); $('pad').style.setProperty('--s', settings.size / 100); };
+$('reset').onclick = () => { localStorage.removeItem(META + 'ctl:' + current.id); settings.size = 100; keep('set', settings); slot = -1; cfgUI(); buildPad(); };
 
-/* ================= Wackeln (nur Slacking) ================= */
-let wig = 0, wf = false;
-function wiggleStart() {
-  player?.focus?.(); $('wiggle').classList.add('on');
-  const tapKey = (def) => { key('keydown', def[0], def[1], def[2]); setTimeout(() => key('keyup', def[0], def[1], def[2]), 55); };
-  clearInterval(wig); wig = setInterval(() => { wf = !wf; tapKey(wf ? KEYDEF.left : KEYDEF.right); }, 70);
-}
-function wiggleStop() { clearInterval(wig); wig = 0; $('wiggle').classList.remove('on'); }
-const wg = $('wiggle');
-wg.addEventListener('pointerdown', e => { e.preventDefault(); wg.setPointerCapture(e.pointerId); wiggleStart(); });
-wg.addEventListener('pointerup', e => { e.preventDefault(); wiggleStop(); });
-wg.addEventListener('pointercancel', wiggleStop);
-wg.addEventListener('contextmenu', e => e.preventDefault());
-
-// Einzelne Pfeiltasten links/rechts (Slacking): gedrückt halten = Taste gehalten
-function holdArrow(btn, def) {
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add('on'); press(def); });
-  const off = () => { if (btn.classList.contains('on')) { btn.classList.remove('on'); release(def); } };
-  btn.addEventListener('pointerup', off); btn.addEventListener('pointercancel', off);
-  btn.addEventListener('contextmenu', e => e.preventDefault());
-}
-holdArrow($('aLeft'), KEYDEF.left);
-holdArrow($('aRight'), KEYDEF.right);
-
-/* ================= Bildschirmtastatur (nur Slacking) ================= */
-const SPECIAL = { '⌫': ['Backspace', 'Backspace', 8], '⎵': [' ', 'Space', 32], '⏎': ['Enter', 'Enter', 13], '←': ['ArrowLeft', 'ArrowLeft', 37], '→': ['ArrowRight', 'ArrowRight', 39], '↑': ['ArrowUp', 'ArrowUp', 38], '↓': ['ArrowDown', 'ArrowDown', 40] };
-const spec = c => SPECIAL[c] || [c, /[0-9]/.test(c) ? 'Digit' + c : 'Key' + c.toUpperCase(), c.toUpperCase().charCodeAt(0)];
-const LAYERS = [
-  [['1','2','3','4','5','6','7','8','9','0'], ['q','w','e','r','t','z','u','i','o','p'], ['a','s','d','f','g','h','j','k','l'], ['⇧','y','x','c','v','b','n','m','⌫'], ['123','⎵','←','→','⏎']],
-  [['ä','ö','ü','ß','@','#','€','%','&','*'], ['.',',','!','?',':',';','\'','"','-'], ['+','=','/','(',')','[',']'], ['⇧','↑','↓','←','→','⌫'], ['ABC','⎵','⏎']]
-];
-let shiftOn = false, lay = 0;
-function buildKeys() {
-  const host = $('keys'); host.textContent = '';
-  for (const row of LAYERS[lay]) {
-    const d = document.createElement('div');
-    for (const c of row) {
-      const b = document.createElement('button');
-      if (c === '⎵') { b.className = 'wide'; b.textContent = 'Leer'; }
-      else if (c === '⇧') { b.className = 'mod'; b.textContent = '⇧'; if (shiftOn) b.classList.add('on'); }
-      else if (c === '123' || c === 'ABC') { b.className = 'mod'; b.textContent = c; }
-      else b.textContent = (shiftOn && c >= 'a' && c <= 'z') ? c.toUpperCase() : c;
-      if (c === '⇧') { b.onclick = () => { shiftOn = !shiftOn; buildKeys(); }; d.append(b); continue; }
-      if (c === '123' || c === 'ABC') { b.onclick = () => { lay = lay ? 0 : 1; buildKeys(); }; d.append(b); continue; }
-      const base = c === '⎵' ? '⎵' : (shiftOn && c >= 'a' && c <= 'z' ? c.toUpperCase() : c);
-      const [k, code, kc] = spec(base);
-      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); player?.focus?.(); key('keydown', k, code, kc); });
-      const up = () => { if (b.classList.contains('on')) { b.classList.remove('on'); key('keyup', k, code, kc); if (shiftOn && /[A-Za-z]/.test(k)) { shiftOn = false; buildKeys(); } } };
-      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('mousedown', e => e.preventDefault());
-      d.append(b);
-    }
-    host.append(d);
+/* ========== Spielstände ========== */
+const say = t => { $('msg').textContent = t; };
+function saves() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('slk:')) continue; const v = localStorage.getItem(k); if (v?.startsWith('AL8')) o[k] = v; } return o; }
+const when = t => new Date(t).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+function saveInfo() { const n = Object.keys(saves()).length, t = +localStorage.getItem(TIME); $('saveinfo').textContent = n ? 'Automatisch gesichert' + (t ? ', zuletzt ' + when(t) : '') + '.' : 'Jedes Spiel speichert automatisch. Keine Anmeldung nötig.'; }
+$('openSaves').onclick = () => { saveInfo(); say(''); openWin('saves'); };
+const rnd = n => crypto.getRandomValues(new Uint8Array(n)), b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const pipe = async (b, t) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(t)).arrayBuffer());
+const getCred = (large, id) => navigator.credentials.get({ publicKey: { challenge: rnd(32), userVerification: 'required', allowCredentials: id ? [{ type: 'public-key', id }] : [], extensions: { largeBlob: large } } });
+async function guard(fn) { $('pkSave').disabled = $('pkLoad').disabled = true; try { await fn(); } catch (e) { say(e.name === 'NotAllowedError' ? 'Abgebrochen.' : 'Fehler: ' + e.message); } $('pkSave').disabled = $('pkLoad').disabled = false; }
+$('pkSave').onclick = () => guard(async () => {
+  const s = saves(), cr = localStorage.getItem(CRED);
+  if (!cr) {
+    const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: 'Elli’s Launcher' }, user: { id: rnd(16), name: 'Spielstand', displayName: 'Spielstand' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, extensions: { largeBlob: { support: 'preferred' } } } });
+    if (!c.getClientExtensionResults().largeBlob?.supported) return say('Dieser Passkey kann keine Spielstände aufnehmen.');
+    localStorage.setItem(CRED, b64(c.rawId)); return say('Passkey angelegt. Jetzt noch einmal sichern.');
   }
-}
-buildKeys();
-$('kbd').onclick = () => { const h = $('keys').hidden = !$('keys').hidden; $('kbd').setAttribute('aria-pressed', !h); };
+  if (!Object.keys(s).length) return say('Noch kein Spielstand da.');
+  const blob = await pipe(new TextEncoder().encode(JSON.stringify({ v: 1, t: +localStorage.getItem(TIME) || Date.now(), s })), new CompressionStream('deflate'));
+  const r = await getCred({ write: blob }, un64(cr)); say(r.getClientExtensionResults().largeBlob?.written ? 'Gesichert.' : 'Der Passkey hat den Stand nicht angenommen.');
+});
+$('pkLoad').onclick = () => guard(async () => {
+  const r = await getCred({ read: true }); localStorage.setItem(CRED, b64(r.rawId)); const blob = r.getClientExtensionResults().largeBlob?.blob; if (!blob) return say('Im Passkey liegt kein Spielstand.');
+  const d = JSON.parse(new TextDecoder().decode(await pipe(blob, new DecompressionStream('deflate')))), mine = saves();
+  if (Object.keys(mine).length && JSON.stringify(mine) !== JSON.stringify(d.s) && !confirm('Stand auf diesem Gerät durch den vom ' + when(d.t) + ' ersetzen?')) return say('Nichts geändert.');
+  Object.keys(mine).forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(d.s)) if (!k.startsWith('slk:')) localStorage.setItem(k, v);
+  localStorage.setItem(TIME, d.t); saved = ''; autosave(); saveInfo(); say('Geladen.');
+});
+if (!window.PublicKeyCredential) $('pkSave').disabled = $('pkLoad').disabled = true;
 
-/* ================= Offline ================= */
-async function cacheAssets() { if (!('serviceWorker' in navigator)) return; const reg = await navigator.serviceWorker.ready; reg.active?.postMessage(performance.getEntriesByType('resource').map(r => r.name).filter(u => u.includes('/ruffle/'))); }
+/* ========== Start ========== */
+async function cacheAssets() { if (!('serviceWorker' in navigator)) return; const r = await navigator.serviceWorker.ready; r.active?.postMessage(performance.getEntriesByType('resource').map(x => x.name).filter(u => u.includes('/ruffle/'))); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-
-/* ================= Koop-Schnittstelle für coop.js ================= */
-// Spieler 2 nutzt standardmäßig WASD + Leertaste, egal was Spieler 1 nutzt.
-const P2 = { up: KEYDEF.w, down: KEYDEF.s, left: KEYDEF.a, right: KEYDEF.d, a: KEYDEF.space, b: KEYDEF.shift };
-let p2held = {};
-// von coop.js aufgerufen, wenn Handy 2 eine Richtung/Taste schickt
-window.coopApplyP2 = (dir, btns) => {
-  for (const d of ['up', 'down', 'left', 'right']) {
-    const def = P2[d];
-    if (dir[d] && !p2held[d]) { p2held[d] = true; key('keydown', ...def); }
-    else if (!dir[d] && p2held[d]) { p2held[d] = false; key('keyup', ...def); }
-  }
-  for (const k of ['a', 'b']) {
-    const def = P2[k];
-    if (btns[k] && !p2held[k]) { p2held[k] = true; key('keydown', ...def); }
-    else if (!btns[k] && p2held[k]) { p2held[k] = false; key('keyup', ...def); }
-  }
-};
-// liefert den Spiel-Canvas für den Videostream
-window.coopCanvas = () => player && player.querySelector('canvas');
-window.coopIsController = false;   // wird in der Gast-Ansicht true
-
-syncCfgUI();
-lastSaves = JSON.stringify(saves());
-loadGames();
+restore(); navigator.storage?.persist?.();
+if (!new URLSearchParams(location.search).has('join')) fetch('games.json').then(r => r.json()).then(j => { GAMES = j.games; heroCards(); go('home'); }).catch(() => { $('shelves').textContent = 'Keine Verbindung.'; });
+addEventListener('resize', () => { if (tab === 'home' && GAMES.length) tilt(); });
