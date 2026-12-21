@@ -87,13 +87,14 @@ async function autoLoad(thenPlay) {
         ? 'Spiel wird geladen … ' + Math.round(got / total * 100) + ' %'
         : 'Spiel wird geladen … ' + kb(got) + ' KB');
     await store(b);
+    downloading = false;
     render();
     if (thenPlay) $('play').click();
   } catch (e) {
+    downloading = false;
     $('state').textContent = 'Automatisches Laden hat nicht geklappt (' + e.message + '). Du kannst die SWF unten selbst auswählen.';
     $('get').hidden = false; $('get').disabled = false; $('pick').hidden = false;
   }
-  downloading = false;
 }
 $('get').onclick = () => autoLoad(true);
 
@@ -182,7 +183,8 @@ window.RufflePlayer = window.RufflePlayer || {};
 window.RufflePlayer.config = {
   publicPath: 'ruffle/', autoplay: 'on', unmuteOverlay: 'hidden', letterbox: 'on', splashScreen: false,
   contextMenu: 'off', allowScriptAccess: false, allowNetworking: 'internal', openUrlMode: 'deny',
-  scale: 'showAll', polyfills: false, showSwfDownload: false
+  scale: 'showAll', quality: 'high', forceScale: true,
+  polyfills: false, showSwfDownload: false
 };
 let player = null, timer = 0, lib = null;
 const loadRuffle = () => lib ||= new Promise((ok, no) => {
@@ -195,6 +197,7 @@ $('play').onclick = async () => {
     await loadRuffle();
     $('home').hidden = true; $('game').hidden = false;
     player = window.RufflePlayer.newest().createPlayer();
+    player.setAttribute('id', 'rp');
     $('stage').append(player);
     await player.ruffle().load({ data: swf, swfFileName: 'game.swf' });
     player.focus?.();
@@ -218,7 +221,20 @@ if (document.documentElement.requestFullscreen && !matchMedia('(display-mode:sta
   $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('game').requestFullscreen().catch(() => {});
 }
 if (navigator.standalone || matchMedia('(display-mode:standalone)').matches) $('a2hs').hidden = true;
-for (const t of ['gesturestart', 'contextmenu']) $('game').addEventListener(t, e => e.preventDefault());
+
+// Browsergesten auf dem Spielfeld abschalten, damit Ruffle jeden Tipp und jedes
+// Halten als durchgehenden Mausklick bekommt (sonst klauen Scroll, Doppeltipp-Zoom
+// und das Lupe-/Kontextmenü von iOS die Events in den Minispielen).
+for (const t of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu']) $('game').addEventListener(t, e => e.preventDefault());
+let lastTap = 0;
+$('game').addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTap < 350) e.preventDefault();   // Doppeltipp-Zoom unterbinden
+  lastTap = now;
+}, { passive: false });
+// Tippt man ins Spiel, Ruffle den Fokus geben – dann öffnet es bei Textfeldern
+// von selbst die native iPhone-Tastatur (eingebaute virtuelle Tastatur).
+$('stage').addEventListener('pointerdown', () => player?.focus?.());
 
 /* ---------- Bildschirmtastatur ---------- */
 const K = { '⌫': ['Backspace', 'Backspace', 8], 'Leer': [' ', 'Space', 32], '⏎': ['Enter', 'Enter', 13], '←': ['ArrowLeft', 'ArrowLeft', 37], '→': ['ArrowRight', 'ArrowRight', 39] };
