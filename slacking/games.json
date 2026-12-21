@@ -1,0 +1,17 @@
+{
+  "_hinweis": "Neue Spiele hier eintragen. id = Ordner (identifier) bei archive.org, file = SWF-Dateiname darin. Die SWF wird beim ersten Start von archive.org geholt und danach offline behalten. 'tested':true = von uns bestaetigt lauffaehig; die anderen sind bei archive.org als Ruffle-faehig markiert, aber noch nicht einzeln geprueft.",
+  "games": [
+    { "id": "office-slacking-5",      "file": "office-slacking-5.swf",            "name": "Office Slacking 5",   "emoji": "💼", "tested": true },
+    { "id": "office-slacking-2",      "file": "office-slacking-2.swf",            "name": "Office Slacking 2",   "emoji": "🗂️" },
+    { "id": "office-slacking-9",      "file": "office-slacking-9.swf",            "name": "Office Slacking 9",   "emoji": "📎" },
+    { "id": "high-school-slacking",   "file": "high-school-slacking.swf",         "name": "High School Slacking","emoji": "🎒" },
+    { "id": "college-slacking",       "file": "college_slacking.swf",             "name": "College Slacking",    "emoji": "🎓" },
+    { "id": "detention-slacking",     "file": "detention-slacking.swf",           "name": "Detention Slacking",  "emoji": "⏰" },
+    { "id": "library-slacking",       "file": "library-slacking.swf",             "name": "Library Slacking",    "emoji": "📚" },
+    { "id": "magic_school_slacking",  "file": "magic_school_slacking.swf",        "name": "Magic School",        "emoji": "🪄" },
+    { "id": "mallslacking",           "file": "mallslacking.swf",                 "name": "Mall Slacking",       "emoji": "🛍️" },
+    { "id": "restaurant-slacking",    "file": "restaurant-slacking.swf",          "name": "Restaurant Slacking", "emoji": "🍽️" },
+    { "id": "airplane-slacking2",     "file": "airplane-slacking2.swf",           "name": "Airplane Slacking",   "emoji": "✈️" },
+    { "id": "beach-slacking",         "file": "beach-slacking_1445519633.swf",    "name": "Beach Slacking",      "emoji": "🏖️" }
+  ]
+}
