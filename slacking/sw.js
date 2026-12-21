@@ -1,8 +1,8 @@
-const C = 'slacking-6';
-const SHELL = ['./', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'games.json'];
+const C = 'slacking-7';
+const SHELL = ['./', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'games.json', 'peerjs.min.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
-  caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('slacking-6') && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+  caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('slacking-7') && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => e.waitUntil(caches.open(C).then(async c => {
   for (const u of e.data) if (new URL(u).origin === location.origin && !(await c.match(u))) await c.add(u);
 })));

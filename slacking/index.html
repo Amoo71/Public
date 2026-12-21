@@ -2,13 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Flash Arcade</title>
+<title>Elli's Launcher</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Arcade">
-<meta name="theme-color" content="#0b0414">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Elli's">
+<meta name="theme-color" content="#07060d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -19,52 +19,88 @@
 <!-- LAUNCHER -->
 <main id="home">
   <header id="top">
-    <h1>Flash Arcade</h1>
-    <p class="sub">Alte Flash-Spiele, direkt im Browser.</p>
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <h1>Elli's Launcher</h1>
+        <p class="sub">Flash Arcade</p>
+      </div>
+    </div>
+    <label id="search" class="glass">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+      <input id="q" type="search" placeholder="Suchen" autocomplete="off" autocapitalize="off">
+    </label>
   </header>
 
-  <div id="grid"><!-- Spielkacheln kommen aus games.json --></div>
+  <nav id="cats"></nav>
+  <div id="grid"></div>
+  <p id="empty" class="muted" hidden>Nichts gefunden.</p>
 
-  <section class="card" id="savebox">
-    <h2>Spielstand</h2>
-    <p id="saveinfo"></p>
-    <div class="row">
-      <button id="pkSave">Im Passkey sichern</button>
-      <button id="pkLoad">Mit Passkey laden</button>
-    </div>
-    <p id="msg" role="status"></p>
-  </section>
-
-  <section id="a2hs" class="card">
-    <h2>Vollbild auf dem iPhone</h2>
-    <p>In Safari auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b>. Von dort startet die Arcade ohne Browserleiste.</p>
-  </section>
+  <footer id="foot">
+    <button id="openSaves" class="glass wide-btn">Spielstände</button>
+    <p class="hint">In Safari teilen und <b>Zum Home-Bildschirm</b> für Vollbild.</p>
+  </footer>
 </main>
 
-<!-- EINZELNES SPIEL: Ladeschirm -->
-<div id="loader" hidden>
-  <button class="back" data-home>‹ Zurück</button>
-  <div class="card">
-    <h1 id="lname">Spiel</h1>
-    <p id="state">Einen Moment …</p>
-    <div id="bar" hidden><span></span></div>
-    <button id="play" class="primary" hidden>Spielen</button>
-    <button id="get" class="primary" hidden>Spiel laden</button>
-    <label id="pick" class="ghost" hidden>oder eigene .swf wählen<input id="file" type="file" accept=".swf"></label>
+<!-- SPIELSTAND-PANEL -->
+<div id="saves" class="sheet" hidden>
+  <div class="glass panel">
+    <button class="x" data-closesaves aria-label="Schließen">✕</button>
+    <h2>Spielstände</h2>
+    <p id="saveinfo" class="muted"></p>
+    <div class="row">
+      <button id="pkSave" class="glass">Im Passkey sichern</button>
+      <button id="pkLoad" class="glass">Mit Passkey laden</button>
+    </div>
+    <p id="msg" role="status"></p>
   </div>
 </div>
 
-<!-- SPIEL läuft -->
+<!-- LADESCHIRM -->
+<div id="loader" hidden>
+  <button class="back" data-home>‹ Alle Spiele</button>
+  <div class="glass loadcard">
+    <div id="lcover" class="cover"></div>
+    <h2 id="lname">Spiel</h2>
+    <p id="state">Einen Moment …</p>
+    <div id="bar" hidden><span></span></div>
+    <button id="play" class="cta" hidden>Spielen</button>
+    <button id="get" class="cta" hidden>Laden</button>
+    <label id="pick" class="ghost" hidden>eigene .swf wählen<input id="file" type="file" accept=".swf"></label>
+  </div>
+</div>
+
+<!-- SPIEL -->
 <div id="game" hidden>
-  <nav>
+  <nav id="gnav">
     <button id="exit" aria-label="Beenden">✕</button>
-    <button id="kbd" aria-label="Tastatur" aria-pressed="false">⌨︎</button>
-    <button id="wiggle" aria-label="Wackeln – schnell tippen zum Wachbleiben/Schlafen" hidden>😴 Wackeln</button>
+    <button id="kbd" aria-label="Tastatur" aria-pressed="false" hidden>⌨︎</button>
+    <button id="wiggle" aria-label="Wackeln zum Wachbleiben" hidden>Wackeln</button>
+    <button id="cfg" aria-label="Steuerung einstellen" hidden>⚙︎</button>
     <button id="full" aria-label="Vollbild" hidden>⛶</button>
-    <span id="rotate">↻ drehen = größer</span>
+    <span id="rotate">quer = größer</span>
   </nav>
   <div id="stage"></div>
+  <div id="pad" hidden></div>
   <div id="keys" hidden></div>
+</div>
+
+<!-- CONTROLLER-EINSTELLUNGEN -->
+<div id="cfgSheet" class="sheet" hidden>
+  <div class="glass panel">
+    <button class="x" data-closecfg aria-label="Schließen">✕</button>
+    <h2>Steuerung</h2>
+    <p class="muted">Art</p>
+    <div class="row">
+      <button class="glass" data-pad="joystick">Joystick</button>
+      <button class="glass" data-pad="dpad">Steuerkreuz</button>
+    </div>
+    <p class="muted" style="margin-top:14px">Tasten</p>
+    <div class="row">
+      <button class="glass" data-map="arrows">Pfeiltasten</button>
+      <button class="glass" data-map="wasd">WASD</button>
+    </div>
+  </div>
 </div>
 
 <script src="app.js"></script>
