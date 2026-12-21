@@ -236,23 +236,82 @@ $('game').addEventListener('touchend', e => {
 // von selbst die native iPhone-Tastatur (eingebaute virtuelle Tastatur).
 $('stage').addEventListener('pointerdown', () => player?.focus?.());
 
-/* ---------- Bildschirmtastatur ---------- */
-const K = { '⌫': ['Backspace', 'Backspace', 8], 'Leer': [' ', 'Space', 32], '⏎': ['Enter', 'Enter', 13], '←': ['ArrowLeft', 'ArrowLeft', 37], '→': ['ArrowRight', 'ArrowRight', 39] };
-const spec = c => K[c] || [c, /\d/.test(c) ? 'Digit' + c : 'Key' + c.toUpperCase(), c.toUpperCase().charCodeAt(0)];
-for (const line of ['1234567890', 'qwertzuiop', 'asdfghjkl', 'yxcvbnm⌫', ['←', 'Leer', '→', '⏎']]) {
-  const d = document.createElement('div');
-  for (const c of line) {
-    const b = document.createElement('button'), [key, code, keyCode] = spec(c);
-    b.textContent = c; if (c === 'Leer') b.className = 'wide';
-    const fire = t => window.dispatchEvent(new KeyboardEvent(t, { key, code, keyCode, which: keyCode, bubbles: true, cancelable: true }));
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); player?.focus?.(); fire('keydown'); });
-    const up = () => { if (b.classList.contains('on')) { b.classList.remove('on'); fire('keyup'); } };
-    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
-    b.addEventListener('mousedown', e => e.preventDefault());
-    d.append(b);
-  }
-  $('keys').append(d);
+/* ---------- Tasten an Ruffle schicken ----------
+   Ruffle verteilt Tastendrücke über sein eigenes <ruffle-player>-Element (nicht
+   über window) und nur, wenn es den Fokus hat. Darum feuern wir keydown/keyup
+   genau dorthin, nach vorherigem focus(). */
+function keyTarget() { return (player && (player.querySelector('canvas') || player)) || document.body; }
+function key(type, key, code, keyCode) {
+  const el = keyTarget();
+  el.dispatchEvent(new KeyboardEvent(type, { key, code, keyCode, which: keyCode, bubbles: true, cancelable: true, view: window }));
 }
+// einmal drücken (down + kurz darauf up)
+function tap(key_, code, keyCode) { player?.focus?.(); key('keydown', key_, code, keyCode); setTimeout(() => key('keyup', key_, code, keyCode), 60); }
+
+/* ---------- Leertaste / Schlafen ----------
+   Viele Office-Slacking-Minispiele (u.a. Schlafen) wollen eine gehaltene oder
+   schnell wiederholte Leertaste. Der Nav-Knopf hält beim Drücken die Leertaste
+   gedrückt UND feuert währenddessen wiederholt, damit beide Varianten greifen. */
+let spaceHold = 0;
+function spaceDown() {
+  player?.focus?.();
+  key('keydown', ' ', 'Space', 32);
+  $('space').classList.add('on');
+  clearInterval(spaceHold);
+  spaceHold = setInterval(() => { key('keyup', ' ', 'Space', 32); key('keydown', ' ', 'Space', 32); }, 90);
+}
+function spaceUp() {
+  clearInterval(spaceHold); spaceHold = 0;
+  key('keyup', ' ', 'Space', 32);
+  $('space').classList.remove('on');
+}
+const sp = $('space');
+sp.addEventListener('pointerdown', e => { e.preventDefault(); sp.setPointerCapture(e.pointerId); spaceDown(); });
+sp.addEventListener('pointerup', e => { e.preventDefault(); spaceUp(); });
+sp.addEventListener('pointercancel', spaceUp);
+sp.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- Bildschirmtastatur (ausklappbar) ---------- */
+const SPECIAL = {
+  '⌫': ['Backspace', 'Backspace', 8], '⎵': [' ', 'Space', 32], '⏎': ['Enter', 'Enter', 13],
+  '←': ['ArrowLeft', 'ArrowLeft', 37], '→': ['ArrowRight', 'ArrowRight', 39],
+  '↑': ['ArrowUp', 'ArrowUp', 38], '↓': ['ArrowDown', 'ArrowDown', 40]
+};
+const spec = c => SPECIAL[c] || [c, /\d/.test(c) ? 'Digit' + c : 'Key' + c.toUpperCase(), c.toUpperCase().charCodeAt(0)];
+// zweite Ebene mit Umlauten, Satzzeichen und Pfeilen
+const LAYERS = [
+  ['1234567890', 'qwertzuiop', 'asdfghjkl', ['⇧', 'y','x','c','v','b','n','m', '⌫'], ['123', '⎵', '⏎']],
+  ['äöüß@#€%&*', '.,!?:;\'"-', '+=/()[]', ['⇧', '←','↑','↓','→', '⌫'], ['ABC', '⎵', '⏎']]
+];
+let shift = false, layer = 0;
+function buildKeys() {
+  const host = $('keys'); host.textContent = '';
+  for (const line of LAYERS[layer]) {
+    const d = document.createElement('div');
+    for (const c of line) {
+      const b = document.createElement('button');
+      if (c === '⎵') { b.className = 'wide'; b.textContent = 'Leer'; }
+      else if (c === '⇧') { b.className = 'mod'; b.textContent = '⇧'; if (shift) b.classList.add('on'); }
+      else if (c === '123' || c === 'ABC') { b.className = 'mod'; b.textContent = c; }
+      else b.textContent = shift && c.length === 1 && c >= 'a' && c <= 'z' ? c.toUpperCase() : c;
+
+      if (c === '⇧') { b.onclick = () => { shift = !shift; buildKeys(); }; d.append(b); continue; }
+      if (c === '123' || c === 'ABC') { b.onclick = () => { layer = layer ? 0 : 1; buildKeys(); }; d.append(b); continue; }
+
+      const label = b.textContent, [k, code, keyCode] = spec(c === '⎵' ? '⎵' : label);
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on');
+        player?.focus?.(); key('keydown', k, code, keyCode);
+      });
+      const up = () => { if (b.classList.contains('on')) { b.classList.remove('on'); key('keyup', k, code, keyCode); if (shift && k.length === 1) { shift = false; buildKeys(); } } };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      b.addEventListener('mousedown', e => e.preventDefault());
+      d.append(b);
+    }
+    host.append(d);
+  }
+}
+buildKeys();
 $('kbd').onclick = () => { const h = $('keys').hidden = !$('keys').hidden; $('kbd').setAttribute('aria-pressed', !h); };
 
 /* ---------- Offline ---------- */

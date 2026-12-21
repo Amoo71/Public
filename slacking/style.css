@@ -66,8 +66,13 @@ nav{display:flex;align-items:center;gap:8px;padding:5px 8px}
 nav button{width:44px;min-height:44px;padding:0;border-radius:13px;font-size:20px;color:#fff;
   background:rgba(124,58,237,.22);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 nav button[aria-pressed=true]{background:linear-gradient(100deg,var(--p1),var(--p3));border-color:transparent}
+#space{width:auto;flex:1;max-width:220px;font-size:14px;font-weight:700;
+  background:linear-gradient(100deg,var(--p4),var(--p2));border-color:transparent}
+#space.on{background:linear-gradient(100deg,var(--p1),var(--p3))}
 #rotate{margin-left:auto;font-size:12px;color:var(--muted);letter-spacing:.02em;padding-right:4px}
-@media (orientation:landscape){#rotate{display:none}}
+@media (orientation:landscape){#rotate{display:none}#space{max-width:none;min-height:60px;font-size:13px}}
+#keys button.mod{background:rgba(236,72,153,.22);font-size:15px;max-width:70px}
+#keys button.mod.on{background:linear-gradient(100deg,var(--p1),var(--p3));border-color:transparent}
 /* Bühne nimmt allen Platz; Ruffle skaliert die 640x480 auf volle Breite/Höhe */
 #stage{flex:1;min-height:0;min-width:0;position:relative;background:#05020b}
 #stage ruffle-player,#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none}
