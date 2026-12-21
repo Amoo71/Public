@@ -28,8 +28,9 @@ async function files(id) {   // Dateiliste beim Archive nachschlagen statt Datei
   const r = await fetch('https://archive.org/metadata/' + id + '/files');
   if (!r.ok) throw new Error('Archive ' + r.status);
   const l = (await r.json()).result || [], by = re => l.filter(f => re.test(f.name)).sort((a, b) => b.size - a.size);
-  const url = f => 'https://archive.org/download/' + id + '/' + f.name.split('/').map(encodeURIComponent).join('/');
-  return meta[id] = { swf: by(/\.swf$/i).map(url), pic: by(/^(?!.*(__ia_thumb|_thumb|spectro)).*\.(png|jpe?g|gif)$/i).map(url)[0] };
+  const url = (f, h) => h + id + '/' + f.name.split('/').map(encodeURIComponent).join('/');
+  // nur cors.archive.org erlaubt das Laden von fremden Seiten aus; Bilder gehen ueber die normale Adresse
+  return meta[id] = { swf: by(/\.swf$/i).map(f => url(f, 'https://cors.archive.org/cors/')), pic: by(/^(?!.*(__ia_thumb|_thumb|spectro)).*\.(png|jpe?g|gif)$/i).map(f => url(f, 'https://archive.org/download/'))[0] };
 }
 async function getSwf(g, progress) {
   try { const v = await idb('readonly', s => s.get(g.id)); if (v) return new Uint8Array(v); } catch (e) {}
