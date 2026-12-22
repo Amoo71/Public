@@ -12,8 +12,8 @@ const settings = load('set', { style: 'joystick', size: 100 });
 let GAMES = [], current = null, tab = 'home', cat = 'Alle', fav = load('fav', []), recent = load('recent', []);
 const byId = id => GAMES.find(g => g.id === id);
 const cover = g => 'https://archive.org/services/img/' + g.id;
-const together = g => !!g.p2;
-const FEATURED = ['gunmayhem', 'stick-war', 'fireboy-watergirl-the-forest-temple_202401', 'learn_to_fly_2', 'flash_papaspizzeria', 'the-fancy-pants-adventure-world-3-1.50', 'strikeforceheroes_202310', 'office-slacking_5', 'run3_'];
+const together = g => !!(g.p2 || g.duo);
+const FEATURED = ['gunmayhem', 'stick-war', 'fireboy-watergirl-the-forest-temple_202401', 'learn_to_fly_2', 'flash_papaspizzeria', 'the-fancy-pants-adventure-world-3-1.50', 'strikeforceheroes_202310', 'office-slacking_5', 'bloonstd4_20210408'];
 
 /* ========== Speicher fuer Spieldateien ========== */
 const db = () => new Promise((ok, no) => { const r = indexedDB.open('arcade', 1); r.onupgradeneeded = () => r.result.createObjectStore('swf'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });

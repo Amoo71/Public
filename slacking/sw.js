@@ -1,4 +1,4 @@
-const C = 'elli-2';
+const C = 'elli-3';
 const SHELL = ['./', 'style.css', 'app.js', 'coop.js', 'peerjs.min.js', 'qrcode.js', 'games.json', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => /^(slacking|elli)-/.test(n) && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
