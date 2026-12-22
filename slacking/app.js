@@ -11,7 +11,15 @@ const settings = load('set', { style: 'joystick', size: 100 });
 /* ========== Spiele ========== */
 let GAMES = [], current = null, tab = 'home', cat = 'Alle', fav = load('fav', []), recent = load('recent', []);
 const byId = id => GAMES.find(g => g.id === id);
-const cover = g => 'https://archive.org/services/img/' + g.id;
+const small = (u, w) => 'https://wsrv.nl/?url=' + encodeURIComponent(u.replace('https://', '')) + '&w=' + w + '&we&output=webp&q=75&maxage=1y';   // verkleinert und schnell ausgeliefert
+const raw = g => 'https://archive.org/services/img/' + g.id;
+const cover = g => small(raw(g), 360);
+function picture(g, later) {   // Titelbild blendet weich ein; faellt der Bilddienst aus, kommt es direkt vom Archive
+  const im = el('img'); im.alt = ''; im.decoding = 'async'; im.draggable = false; if (later) im.loading = 'lazy';
+  im.onload = () => im.classList.add('ok'); im.onerror = () => { if (im.src === raw(g)) im.remove(); else im.src = raw(g); };
+  im.src = cover(g); return im;
+}
+const big = async g => { const f = await files(g.id); if (!f.pic) return null; const p = new Image(); p.src = small(f.pic, 800); await p.decode(); return p.src; };
 const together = g => !!(g.p2 || g.duo);
 const FEATURED = ['gunmayhem', 'stick-war', 'fireboy-watergirl-the-forest-temple_202401', 'learn_to_fly_2', 'flash_papaspizzeria', 'the-fancy-pants-adventure-world-3-1.50', 'strikeforceheroes_202310', 'office-slacking_5', 'bloonstd4_20210408'];
 
@@ -69,62 +77,78 @@ async function storeSwf(g, b) { try { await idb('readwrite', s => s.put(b.buffer
 /* ========== Launcher ========== */
 const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '60px' });
 function tile(g, i) {
-  const t = el('button', 'tile'); t.style.setProperty('--i', i % 8); t.setAttribute('aria-label', g.name);
-  const im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.src = cover(g); im.onerror = () => im.remove();
-  t.append(im, el('span', 'cap', g.name)); if (together(g)) { const b = el('span', 'duo'); b.append(icon('two')); t.append(b); }
+  const t = el('button', 'tile'); t.style.setProperty('--i', i % 6); t.setAttribute('aria-label', g.name);
+  const im = picture(g, i > 3); t.append(im, el('span', 'cap', g.name)); if (together(g)) { const b = el('span', 'duo'); b.append(icon('two')); t.append(b); }
   t.onclick = () => openGame(g, t); seen.observe(t); return t;
 }
+let cards = [], heroW = 0, heroX = 0;
 function heroCards() {
   const h = $('hero'); h.textContent = '';
-  for (const g of FEATURED.map(byId).filter(Boolean)) {
-    const c = el('button', 'hcard'); c.game = g; c.setAttribute('aria-label', g.name);
-    const im = el('img'); im.alt = ''; im.src = cover(g); c.append(im, el('span', 'htitle', g.name)); c.onclick = () => openGame(g, c); h.append(c);
-    files(g.id).then(f => { if (f.pic) { const p = new Image(); p.onload = () => im.src = f.pic; p.src = f.pic; } }).catch(() => {});
-  }
-  h.onscroll = () => { if (!h.tick) h.tick = requestAnimationFrame(tilt); }; tilt();
+  cards = FEATURED.map(byId).filter(Boolean).map(g => {
+    const c = el('button', 'hcard'), im = picture(g), t = el('span', 'htitle', g.name); c.setAttribute('aria-label', g.name);
+    c.append(im, t); c.onclick = () => openGame(g, c); h.append(c); return { g, c, im, t };
+  });
+  h.addEventListener('scroll', () => { heroX = h.scrollLeft; tick ||= requestAnimationFrame(tilt); }, { passive: true });
 }
-let centre = null;
+function measure() {   // Masse nur einmal lesen, nicht bei jedem Bild
+  const h = $('hero'); if (!h.clientWidth) return; heroW = h.clientWidth; h.scrollLeft = heroX;
+  for (const x of cards) { x.w = x.c.offsetWidth; x.m = x.c.offsetLeft + x.w / 2; } tilt();
+}
+let centre = null, tick = 0, ambT = 0;
 function tilt() {   // Karussell: Karten drehen sich je nach Abstand zur Mitte in den Raum
-  const h = $('hero'); h.tick = 0; const mid = h.scrollLeft + h.clientWidth / 2; let best = null, bd = 1e9;
-  for (const c of h.children) {
-    const d = (c.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth, k = Math.max(-1.6, Math.min(1.6, d));
-    if (!calm) c.style.transform = `translateX(${-k * 9}%) translateZ(${-Math.abs(k) * 130}px) rotateY(${-k * 30}deg)`;
-    c.firstChild.style.transform = `scale(1.18) translateX(${k * 7}%)`; c.lastChild.style.opacity = 1 - Math.min(1, Math.abs(k) * 1.8);
-    if (Math.abs(d) < bd) { bd = Math.abs(d); best = c; }
+  tick = 0; const mid = heroX + heroW / 2; let best = null, bd = 1e9;
+  for (const x of cards) {
+    const d = (x.m - mid) / x.w, k = Math.max(-1.6, Math.min(1.6, d)), a = Math.abs(d); if (a < bd) { bd = a; best = x; }
+    if (x.k === k) continue; x.k = k;
+    if (!calm) x.c.style.transform = `translate3d(${-k * 9}%,0,${-Math.abs(k) * 130}px) rotateY(${-k * 30}deg)`;
+    x.t.style.opacity = 1 - Math.min(1, Math.abs(k) * 1.8);
   }
-  if (best && best.game !== centre) { centre = best.game; ambient(centre); }
+  if (best && best !== centre) {
+    centre = best; clearTimeout(ambT);
+    ambT = setTimeout(() => { ambient(best.im); if (!best.hd) { best.hd = 1; big(best.g).then(u => { if (u) best.im.src = u; }).catch(() => {}); } }, 220);
+  }
 }
 let ambOn = 0;
-function ambient(g) { const a = $(ambOn ? 'amb1' : 'amb2'), b = $(ambOn ? 'amb2' : 'amb1'); a.onload = () => { a.classList.add('on'); b.classList.remove('on'); }; a.src = cover(g); ambOn ^= 1; }
-function shelves() {
-  const s = $('shelves'); s.textContent = '';
-  const add = (name, list) => { if (!list.length) return; const r = el('section', 'shelf'), row = el('div', 'row'), h = el('button', 'more'); h.append(el('h2', '', name), icon('r')); h.onclick = () => { cat = name; go('search'); }; if (name === 'Zuletzt') h.disabled = true; list.forEach((g, i) => row.append(tile(g, i))); r.append(h, row); s.append(r); };
-  add('Zuletzt', recent.map(byId).filter(Boolean));
-  for (const c of cats()) add(c, GAMES.filter(g => g.cat === c));
+const dot = el('canvas'); dot.width = dot.height = 6;
+const wash = (cv, im) => { try { const d = dot.getContext('2d'), x = cv.getContext('2d'); d.imageSmoothingQuality = x.imageSmoothingQuality = 'high'; d.drawImage(im, 0, 0, 6, 6); x.drawImage(dot, 0, 0, cv.width, cv.height); return true; } catch (e) { return false; } };   // winzige Kopie, gross gezogen = weich, ohne teuren Filter
+function ambient(im) {
+  if (!im.isConnected) return; if (!im.complete || !im.naturalWidth) { im.addEventListener('load', () => { if (centre?.im === im) ambient(im); }, { once: true }); return; }
+  const a = $(ambOn ? 'amb1' : 'amb2'), b = $(ambOn ? 'amb2' : 'amb1'); if (!wash(a, im)) return; a.classList.add('on'); b.classList.remove('on'); ambOn ^= 1;
+}
+function shelf(name, l) {
+  const r = el('section', 'shelf'), row = el('div', 'row'), h = el('button', 'more'); h.append(el('h2', '', name), icon('r')); h.onclick = () => { cat = name; go('search'); }; if (name === 'Zuletzt') h.disabled = true;
+  l.forEach((g, i) => row.append(tile(g, i))); r.append(h, row); return r;
+}
+let lastShelf = null, lastKey = '';
+function shelves() {   // die Regale bleiben stehen, nur "Zuletzt" wird erneuert
+  const s = $('shelves'); if (!s.childElementCount) for (const c of cats()) s.append(shelf(c, GAMES.filter(g => g.cat === c)));
+  const key = recent.join(); if (key === lastKey) return; lastKey = key; lastShelf?.remove(); lastShelf = null;
+  const l = recent.map(byId).filter(Boolean); if (l.length) s.prepend(lastShelf = shelf('Zuletzt', l));
 }
 const cats = () => [...new Set(GAMES.map(g => g.cat))];
+const made = new Map();   // Kacheln wiederverwenden, dann flackert beim Suchen nichts
 function list() {
-  const q = $('q').value.trim().toLowerCase(), g = $('grid'); g.textContent = '';
+  const q = $('q').value.trim().toLowerCase();
   const l = GAMES.filter(x => tab === 'coop' ? together(x) : tab === 'fav' ? fav.includes(x.id) : (q ? x.name.toLowerCase().includes(q) : cat === 'Alle' || x.cat === cat));
-  l.forEach((x, i) => g.append(tile(x, i))); $('empty').hidden = !!l.length;
+  $('grid').replaceChildren(...l.map((x, i) => { if (!made.has(x.id)) made.set(x.id, tile(x, i)); return made.get(x.id); })); $('empty').hidden = !!l.length;
   $('empty').textContent = tab === 'fav' ? 'Tippe bei einem Spiel auf das Herz.' : 'Nichts gefunden.';
 }
-function chips() { const h = $('chips'); h.textContent = ''; for (const c of ['Alle', ...cats()]) { const b = el('button', 'chip', c); b.setAttribute('aria-pressed', c === cat); b.onclick = () => { cat = c; $('q').value = ''; chips(); swap(list); }; h.append(b); } }
-const swap = fn => document.startViewTransition && !calm ? document.startViewTransition(fn) : fn();
+function chips() { const h = $('chips'); h.textContent = ''; for (const c of ['Alle', ...cats()]) { const b = el('button', 'chip', c); b.setAttribute('aria-pressed', c === cat); b.onclick = () => { cat = c; $('q').value = ''; chips(); list(); }; h.append(b); } }
 function go(t) {
   tab = t; const b = document.querySelector(`#dock [data-tab=${t}]`);
   document.querySelectorAll('#dock button').forEach(x => x.setAttribute('aria-current', x === b)); $('lens').style.transform = `translateX(${b.offsetLeft - 6}px)`;
   $('vHome').hidden = t !== 'home'; $('vList').hidden = t === 'home'; $('search').hidden = $('chips').hidden = t !== 'search'; $('pinForm').hidden = t !== 'coop';
-  scrollTo(0, 0); if (t === 'home') { shelves(); tilt(); } else { if (t === 'search') chips(); list(); }
+  scrollTo(0, 0); if (t === 'home') { shelves(); measure(); } else { if (t === 'search') chips(); list(); }
 }
 document.querySelectorAll('#dock button').forEach(b => b.onclick = () => { if (b.dataset.tab === 'search' && tab !== 'search') { cat = 'Alle'; $('q').value = ''; } go(b.dataset.tab); });
 $('q').oninput = list;
 // Lichtreflex folgt dem Finger
-addEventListener('pointermove', e => { document.documentElement.style.setProperty('--lx', e.clientX / innerWidth * 100 + '%'); document.documentElement.style.setProperty('--ly', e.clientY / innerHeight * 100 + '%'); }, { passive: true });
+addEventListener('pointerdown', e => { const g = e.target.closest?.('.glass'); if (!g) return; const r = g.getBoundingClientRect(); g.style.setProperty('--lx', e.clientX - r.left + 'px'); g.style.setProperty('--ly', e.clientY - r.top + 'px'); }, { passive: true });
 
 /* ========== Fenster ========== */
-function openWin(id) { const w = $(id); clearTimeout(w.t); w.hidden = false; w.offsetWidth; w.classList.add('open'); }
-function closeWin(id) { const w = $(id); w.classList.remove('open'); w.t = setTimeout(() => w.hidden = true, calm ? 0 : 280); }
+const lock = () => document.documentElement.classList.toggle('lock', !!document.querySelector('.scrim.open'));   // dahinter scrollt nichts mit
+function openWin(id) { const w = $(id); clearTimeout(w.t); w.hidden = false; w.offsetWidth; w.classList.add('open'); lock(); }
+function closeWin(id) { const w = $(id); w.classList.remove('open'); lock(); w.t = setTimeout(() => w.hidden = true, calm ? 0 : 280); }
 document.querySelectorAll('.scrim').forEach(w => w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-close]')) closeWin(w.id); }));
 addEventListener('keydown', e => { if (e.key === 'Escape' && e.isTrusted) document.querySelectorAll('.scrim.open').forEach(w => closeWin(w.id)); });
 
@@ -133,8 +157,9 @@ const KIND = { m: 'Touch', k: 'Joystick', a: 'Joystick und Touch', s: 'Touch und
 function openGame(g, from) {
   current = g; $('dName').textContent = g.name; $('dSub').textContent = g.cat + ' · ' + KIND[g.kind] + (together(g) ? ' · 2 Spieler' : '');
   $('state').textContent = ''; $('pick').hidden = true; busyPlay(null);
-  const im = $('dImg'); im.src = cover(g); files(g.id).then(f => { if (f.pic && current === g) im.src = f.pic; }).catch(() => {});
-  heart(); ambient(g);
+  const im = picture(g); im.id = 'dImg'; $('dCover').replaceChildren(im);
+  const tint = from?.querySelector('img'); if (tint?.naturalWidth) wash($('dAmb'), tint); else im.addEventListener('load', () => wash($('dAmb'), im), { once: true });
+  big(g).then(u => { if (u && current === g) im.src = u; }).catch(() => {}); heart();
   if (from) { const r = from.getBoundingClientRect(); $('detail').style.setProperty('--ox', r.left + r.width / 2 - innerWidth / 2 + 'px'); $('detail').style.setProperty('--oy', r.top + r.height / 2 - innerHeight / 2 + 'px'); }
   openWin('detail');
 }
@@ -176,7 +201,7 @@ function stop() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   $('game').hidden = true; $('pad').textContent = ''; document.body.classList.remove('playing'); autosave();
 }
-$('exit').onclick = () => { stop(); if (tab === 'home') shelves(); };
+$('exit').onclick = () => { stop(); if (fresh) return location.reload(); if (tab === 'home') { shelves(); measure(); } };
 addEventListener('pagehide', e => { if (e.isTrusted) { K.clear(); setTimeout(autosave); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { K.clear(); autosave(); } });
 const focusGame = () => { if (player && document.activeElement !== player) player.focus({ preventScroll: true }); };
@@ -288,7 +313,17 @@ if (!window.PublicKeyCredential) $('pkSave').disabled = $('pkLoad').disabled = t
 
 /* ========== Start ========== */
 async function cacheAssets() { if (!('serviceWorker' in navigator)) return; const r = await navigator.serviceWorker.ready; r.active?.postMessage(performance.getEntriesByType('resource').map(x => x.name).filter(u => u.includes('/ruffle/'))); }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let fresh = false;   // neue Version da: sofort neu laden, mitten im Spiel erst nach dem Beenden
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller, join = new URLSearchParams(location.search).has('join');
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || join) return; if (player || $('play').disabled) fresh = true; else location.reload(); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+async function preload() {   // alle Titelbilder im Hintergrund holen, danach sind sie immer sofort da
+  if (!('serviceWorker' in navigator) || navigator.connection?.saveData) return; await navigator.serviceWorker.ready;
+  const l = GAMES.map(cover); const work = async () => { for (let u; (u = l.shift());) { while (player) await new Promise(r => setTimeout(r, 3000)); try { await fetch(u, { priority: 'low' }); } catch (e) {} } };
+  for (let i = 0; i < 4; i++) work();
+}
 restore(); navigator.storage?.persist?.();
-if (!new URLSearchParams(location.search).has('join')) fetch('games.json').then(r => r.json()).then(j => { GAMES = j.games; heroCards(); go('home'); }).catch(() => { $('shelves').textContent = 'Keine Verbindung.'; });
-addEventListener('resize', () => { if (tab === 'home' && GAMES.length) tilt(); });
+if (!new URLSearchParams(location.search).has('join')) fetch('games.json').then(r => r.json()).then(j => { GAMES = j.games; heroCards(); go('home'); setTimeout(preload, 2500); }).catch(() => { $('shelves').textContent = 'Keine Verbindung.'; });
+let rs = 0; addEventListener('resize', () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(() => { if (tab === 'home' && !player) measure(); }); });

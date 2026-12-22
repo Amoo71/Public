@@ -9,7 +9,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Elli’s">
 <meta name="theme-color" content="#120a26">
+<link rel="preconnect" href="https://wsrv.nl">
 <link rel="preconnect" href="https://archive.org">
+<link rel="preload" href="games.json" as="fetch" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -31,7 +33,7 @@
   <symbol id="i-d" viewBox="0 0 24 24"><path d="m5 9.500 7 7 7-7"/></symbol>
 </defs></svg>
 
-<div id="env" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><img id="amb1" alt=""><img id="amb2" alt=""></div>
+<div id="env" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><canvas id="amb1" width="64" height="64"></canvas><canvas id="amb2" width="64" height="64"></canvas></div>
 
 <main id="home">
   <header><h1>Elli’s Launcher</h1><button class="orb" id="openSaves" aria-label="Spielstände"><svg><use href="#i-key"/></svg></button></header>
@@ -52,7 +54,7 @@
 </nav>
 
 <div id="detail" class="scrim" hidden><div class="glass window" role="dialog" aria-modal="true" aria-labelledby="dName">
-  <div id="dCover"><img id="dImg" alt=""></div>
+  <canvas id="dAmb" width="64" height="64" aria-hidden="true"></canvas><div id="dCover"></div>
   <button class="orb close" data-close aria-label="Schließen"><svg><use href="#i-x"/></svg></button>
   <div class="dBody">
     <h2 id="dName"></h2><p id="dSub"></p>
