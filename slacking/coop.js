@@ -1,18 +1,21 @@
 'use strict';
 /* Zu zweit: Handy 1 rechnet das Spiel und streamt das Bild, Handy 2 zeigt es und
-   schickt Tasten (als Bitmaske) und Berührungen (als Maus) zurück. Die Server-Liste
-   von PeerJS bleibt unangetastet, denn sie enthält auch Relay-Server (TURN), ohne die
-   es zwischen Mobilfunk und WLAN oft gar keine Verbindung gibt. */
+   schickt Tasten (als Bitmaske) und Berührungen (als Maus) zurück. Die in PeerJS
+   eingetragenen Relay-Server sind seit 2023 abgeschaltet, darum eigene Liste. Ein Relay
+   (TURN) für schwierige Netze lässt sich in relay.json eintragen: {"url": "..."} liefert
+   eine iceServers-Liste, oder {"iceServers": [...]} direkt. */
+const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+const relay = (async () => { try { const c = await (await fetch('relay.json')).json(); const l = c.url ? await (await fetch(c.url)).json() : c.iceServers; if (Array.isArray(l)) ICE.push(...l); } catch (e) {} })();
 const BITS = ['u', 'd', 'l', 'r', 'A', 'B', 'C'];
 const ROOM = 'ellis-launcher-2p-';   // dahinter steht die 4-stellige PIN
-const newPeer = id => new Peer(id, Object.assign({ debug: 0 }, window.PEER_OPTS));
+const newPeer = id => new Peer(id, Object.assign({ debug: 0, config: { iceServers: ICE, sdpSemantics: 'unified-plan' } }, window.PEER_OPTS));
 
 /* ========== Handy 1 ========== */
 let peer = null, conn = null, call = null, stream = null, p2 = 0, beat = 0, dog = 0, tries = 0, joinUrl = '', mate = '';
 const coopSay = t => { $('coopState').textContent = t; };
 $('coop').onclick = () => { K.clear(); openWin('coopSheet'); if (!peer) host(); else if (conn?.open) coopSay('Verbunden.'); };
-function host() {
-  coopSay('Einen Moment …'); $('qr').textContent = $('pinShow').textContent = ''; $('share').hidden = true;
+async function host() {
+  coopSay('Einen Moment …'); await relay; if (peer || !player) return; $('qr').textContent = $('pinShow').textContent = ''; $('share').hidden = true;
   const pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
   const me = peer = newPeer(ROOM + pin);
   me.on('open', () => { if (me !== peer) return; tries = 0; joinUrl = location.origin + location.pathname + '?join=' + pin; qr(joinUrl); $('pinShow').textContent = pin; $('share').hidden = false; if (!conn?.open) coopSay('PIN eingeben oder Code scannen.'); });
@@ -20,6 +23,7 @@ function host() {
     if (me !== peer) return c.close();
     const who = String(c.metadata?.id || '');   // eine PIN ist leicht zu raten: ein zweiter Gast wird abgewiesen, der bekannte darf wiederkommen
     if (conn?.open && who !== mate) { c.on('open', () => { c.send({ t: 'busy' }); setTimeout(() => c.close(), 400); }); return; }
+    coopSay('Handy 2 gefunden, verbinde …');
     c.on('open', () => { if (conn && conn !== c) { const o = conn; conn = null; o.close(); } hangUp(); conn = c; mate = who; coopHello(); video(); coopSay('Verbunden.'); linkUI(true); setTimeout(() => closeWin('coopSheet'), 700); });
     c.on('data', d => { if (c === conn) got(d); });
     c.on('close', () => { if (c !== conn) return; conn = null; hangUp(); applyP2(0); linkUI(false); coopSay('Spieler 2 ist weg. Mit derselben PIN geht es weiter.'); });
@@ -72,9 +76,9 @@ function guest(pin) {
   const v = $('gvideo'), st = (t, retry) => { $('gstate').hidden = !t; $('gstate').querySelector('span').textContent = t || ''; $('gstate').querySelector('.spin').hidden = !!retry; $('gretry').hidden = !retry; };
   const send = o => { if (c?.open) c.send(o); };
   const again = why => { clearTimeout(wait); try { me?.destroy(); } catch (e) {} me = c = null; if (++n < 5) { st('Neuer Versuch …'); wait = setTimeout(dial, 1200); } else st(why, true); };
-  function dial() {
-    st(n ? 'Neuer Versuch …' : 'Verbinde …'); const p = me = newPeer(); clearTimeout(wait);
-    wait = setTimeout(() => { if (p === me) again('Keine Verbindung. Am besten beide Handys ins gleiche WLAN.'); }, 14000);
+  async function dial() {
+    await relay; st(n ? 'Neuer Versuch …' : 'Verbinde …'); const p = me = newPeer(); clearTimeout(wait);
+    wait = setTimeout(() => { if (p === me) again('Eure Netze lassen keine direkte Verbindung zu. Beide ins gleiche WLAN, oder Handy 2 in den Hotspot von Handy 1.'); }, 14000);
     p.on('open', () => { if (p !== me || c) return; const k = c = p.connect(ROOM + pin, { reliable: true, serialization: 'json', metadata: { id: mine } });
       k.on('open', () => { if (k !== c) return; clearTimeout(wait); n = 0; last = performance.now(); st('Bild kommt …'); });
       k.on('data', d => { if (k !== c) return; last = performance.now(); if (d.t === 'hi') { document.title = d.name; has = Array.isArray(d.m) ? d.m : []; pad(); } else if (d.t === 'pong') { const ms = Math.round(performance.now() - d.at); $('gping').textContent = ms + ' ms'; send({ t: 'rtt', ms }); } else if (d.t === 'busy') { clearTimeout(wait); const x = me; me = c = null; x.destroy(); st('Hier spielt schon jemand mit.', true); } else if (d.t === 'novideo') st('Handy 1 kann kein Bild senden. Steuern geht trotzdem.', true); });
