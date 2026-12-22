@@ -75,7 +75,7 @@ function adopt(g) {   // Staende aus der alten Version lagen fuer alle Spiele un
 async function storeSwf(g, b) { try { await idb('readwrite', s => s.put(b.buffer, g.id)); navigator.storage?.persist?.(); } catch (e) {} }
 
 /* ========== Launcher ========== */
-const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '60px' });
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '300px' });
 function tile(g, i) {
   const t = el('button', 'tile'); t.style.setProperty('--i', i % 6); t.setAttribute('aria-label', g.name);
   const im = picture(g, i > 3); t.append(im, el('span', 'cap', g.name)); if (together(g)) { const b = el('span', 'duo'); b.append(icon('two')); t.append(b); }
