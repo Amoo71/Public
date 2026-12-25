@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><title>Netz</title><pre id=o></pre><div style="display:none"><iframe id=a></iframe></div><script>
+const T=performance.now(),log=(...x)=>o.textContent+=Math.round(performance.now()-T)+' '+x.join(' ')+'\n';
+a.onload=async()=>{const w=a.contentWindow;await new Promise(r=>setTimeout(r,1500));for(const id of ['commando-2-battle-of-asia','bloonstd3_20210408','impossible-quiz-beta','office-slacking-2','fireboy-and-watergirl-3-in-the-ice-temple','castlewars_202102'])try{const b=await w.eval(`getSwf(byId('${id}'))`);log(id,'ok',b.length)}catch(e){log(id,'FEHLER',e.message)}log('ENDE')};a.src='./';
+</script>

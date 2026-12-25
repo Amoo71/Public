@@ -43,13 +43,14 @@ async function files(id) {   // Dateiliste beim Archive nachschlagen statt Datei
 async function getSwf(g, progress) {
   try { const v = await idb('readonly', s => s.get(g.id)); if (v) return new Uint8Array(v); } catch (e) {}
   let err = 'keine Spieldatei gefunden';
-  for (let round = 0; round < 3; round++) {   // das Archive hat oefter kurze Aussetzer
-    if (round) await new Promise(r => setTimeout(r, 1200 * round));
+  for (let round = 0; round < 5; round++) {   // das Archive hat oefter kurze Aussetzer
+    if (round) await new Promise(r => setTimeout(r, 700 * round));
     try {
-      for (const url of (await files(g.id)).swf.slice(0, 3)) {
+      for (let url of (await files(g.id)).swf.slice(0, 3)) {
+        if (round % 2) url = url.replace('//cors.archive.org/', '//archive.org/');   // zweiter Zugang
         const stop = new AbortController(); let dog = 0; const kick = () => { clearTimeout(dog); dog = setTimeout(() => stop.abort(), 15000); }; kick();
         try {
-          const r = await fetch(url, { signal: stop.signal }); if (!r.ok) { err = 'Archive ' + r.status; continue; }
+          const r = await fetch(url, { signal: stop.signal, cache: round ? 'no-store' : 'default' }); if (!r.ok) { err = 'Archive ' + r.status; continue; }
           const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let n = 0;
           for (;;) { const { done, value } = await rd.read(); if (done) break; kick(); parts.push(value); n += value.length; progress?.(n, total); }
           const b = new Uint8Array(await new Blob(parts).arrayBuffer());
