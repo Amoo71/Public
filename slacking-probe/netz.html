@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><title>Netz</title><pre id=o></pre><script>
+const L=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://test.mosquitto.org/mqtt','wss://test.mosquitto.org:443/','wss://mqtt.eclipseprojects.io:443/mqtt','wss://mqtt.eclipseprojects.io/mqtt','wss://broker.mqttdashboard.com:8884/mqtt','wss://mqtt-dashboard.com:8884/mqtt','wss://broker-cn.emqx.io:8084/mqtt','wss://public.mqtthq.com:8084/mqtt','wss://0.peerjs.com/peerjs?key=peerjs&id=elliprobe'+Date.now()+'&token=x','wss://relay.damus.io','wss://nos.lol','wss://relay.nostr.band','wss://ws.postman-echo.com/raw','wss://echo.websocket.org'];
+const str=s=>[0,s.length,...new TextEncoder().encode(s)];
+for(const u of L){const t=performance.now(),l=document.createElement('div');l.textContent=u+' …';o.append(l);const mq=/mqtt|mosq/.test(u);const w=mq?new WebSocket(u,'mqtt'):new WebSocket(u);w.binaryType='arraybuffer';let c;
+w.onopen=()=>{l.textContent=u+' offen '+Math.round(performance.now()-t);if(mq){const b=[...str('MQTT'),4,2,0,60,...str('pr'+Math.random().toString(36).slice(2))];w.send(new Uint8Array([16,b.length,...b]))}};
+w.onmessage=e=>{if(!mq){l.textContent+=' msg';return}const a=new Uint8Array(e.data);if(a[0]>>4==2){l.textContent+=' CONNACK '+a[3];c=performance.now();w.send(new Uint8Array([0xC0,0]))}else if(a[0]>>4==13){l.textContent+=' ping '+Math.round(performance.now()-c)}};
+w.onerror=()=>l.textContent+=' FEHLER '+Math.round(performance.now()-t);w.onclose=e=>l.textContent+=' zu '+e.code}
+</script>
