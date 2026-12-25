@@ -7,9 +7,9 @@ async function until(f,t){const e=performance.now()+t;for(;;){let v;try{v=f()}ca
 const FAKE=`Mail=class{constructor(t,g){this.topic=t;this.b=new BroadcastChannel('fake');this.b.onmessage=e=>{if(e.data[0]===t)setTimeout(()=>g(e.data[1]),+${q.get('lat')||35}+Math.random()*15)};setTimeout(()=>this.onup&&this.onup(),50)} get up(){return 1} get relay(){return 1} send(t,d){this.b.postMessage([t,d])} close(){this.b.close()}}`;
 function hook(w){ if(q.get('fake')!=='0')ev(w,FAKE);else if(q.get('mq')==='0')ev(w,'BROKER.length=0'); if(q.get('rtc')==='0')w.RTCPeerConnection=class{constructor(){throw 1}} }
 async function one(id){
-  a.src='./?x'+Math.random();await W(300);const A=a.contentWindow;await until(()=>ev(A,'GAMES.length'),20000);hook(A);
+  a.src='./?x'+Math.random();await W(300);const A=a.contentWindow;await until(()=>ev(A,'GAMES.length&&!!Mail&&!!guest'),20000);hook(A);
   ev(A,`openGame(byId('${id}'))`);await W(500);ev(A,`$('play').click()`);await until(()=>ev(A,'!!player'),60000);await W(1500);ev(A,`$('coop').click()`);
-  const pin=await until(()=>ev(A,`N&&N.open&&N.pin`),30000);const t=performance.now();b.src='./?y'+Math.random();await W(300);const B=b.contentWindow;await until(()=>ev(B,'GAMES.length'),20000);hook(B);B.sessionStorage.clear();ev(B,`guest('${pin}')`);
+  const pin=await until(()=>ev(A,`N&&N.open&&N.pin`),30000);const t=performance.now();b.src='./?y'+Math.random();await W(300);const B=b.contentWindow;await until(()=>ev(B,'GAMES.length&&!!Mail&&!!guest'),20000);hook(B);B.sessionStorage.clear();ev(B,`guest('${pin}')`);
   await until(()=>ev(B,'N&&N.rf===0&&N.turn>3'),90000);log(id,'verbunden nach',Math.round((performance.now()-t)/100)/10+' s','Broker',ev(A,'(N.mail.ws||[]).map(w=>w&&w.ok?1:0)'));
   let mx=0;const ks=['ArrowUp','ArrowLeft','ArrowRight'];const G=x=>ev(x,'N.S');const sec=+q.get('sec')||25,e=performance.now()+sec*1000;let i=0;
   const res=[];let tot=0,bad=0;const L1=new Map(),L2=new Map();
@@ -18,5 +18,5 @@ async function one(id){
   for(const [k,v] of L1){const u=L2.get(k);if(!u)continue;tot++;const d=v.reduce((s,z,j)=>s+Math.abs(z-u[j]),0)/v.length;res.push(+d.toFixed(2));}
   const S='[N.turn,N.D,Math.round(N.line.rtt),N.line.p2p,N.ep,N.bad]';log('  Bilder',res,'Runden/s',Math.round(ev(A,'N.turn')/((performance.now()-t)/1000)),'A',ev(A,S),'B',ev(B,S),'Zufall gleich',ev(A,'N.turn')===ev(B,'N.turn')?ev(A,'N.S.rnd()')===ev(B,'N.S.rnd()'):'-');
 }
-(async()=>{for(const id of q.get('g').split(',')){try{await one(id)}catch(e){log(id,'FEHLER',e.message,(()=>{try{return ev(b.contentWindow,"$('waitT').textContent")+' | '+ev(a.contentWindow,"$('coopState').textContent+$('waitT').textContent")}catch(x){return ''}})())}if(q.get('stay')!=='1'){a.src=b.src='about:blank'}await W(700)}log('FERTIG');document.title='FERTIG'})()
+(async()=>{await W(4000);for(const id of q.get('g').split(',')){try{await one(id)}catch(e){log(id,'FEHLER',e.message,(()=>{try{return ev(b.contentWindow,"$('waitT').textContent")+' | '+ev(a.contentWindow,"$('coopState').textContent+$('waitT').textContent")}catch(x){return ''}})())}if(q.get('stay')!=='1'){a.src=b.src='about:blank'}await W(700)}log('FERTIG');document.title='FERTIG'})()
 </script>
