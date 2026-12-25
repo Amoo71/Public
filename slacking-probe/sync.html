@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>html,body{margin:0;overflow:hidden;background:#000}ruffle-player,ruffle-object{display:block;position:absolute;left:0;top:0;width:100vw;height:100vh}</style>
+<body><script>
+'use strict';
+/* Spielkern fuer zwei Handys. Beide rechnen dasselbe Spiel, deshalb darf hier nichts vom Geraet
+   abhaengen: Uhr, Zufall, Ton-Takt und Speicher kommen aus dieser Datei, Eingaben nur ueber tick(). */
+const STEP = 1000 / 60; let vt = 0, T0 = 0, TZ = 0, booted = false, drew = false;
+for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerenter', 'pointerleave', 'click', 'wheel', 'keydown', 'keyup', 'paste', 'focus', 'blur', 'focusin', 'focusout', 'visibilitychange', 'pagehide', 'pageshow', 'contextmenu'])
+  addEventListener(t, e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
+Object.defineProperty(performance, 'now', { value: () => vt, configurable: true });
+{ const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(T0 + vt); } static now() { return T0 + vt; } getTimezoneOffset() { return TZ; } }; }
+let sd = 1; const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return (t ^ t >>> 14) >>> 0; };
+Math.random = () => rnd() / 4294967296;
+Object.defineProperty(crypto, 'getRandomValues', { value: a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = rnd() & 255; return a; } });
+try { Object.defineProperty(navigator, 'getGamepads', { value: () => [] }); Object.defineProperty(navigator, 'language', { get: () => 'en' }); } catch (e) {}
+const raf = new Map(); let rid = 0; window.requestAnimationFrame = f => { raf.set(++rid, f); return rid; }; window.cancelAnimationFrame = i => raf.delete(i);
+window.open = () => null; window.confirm = () => false; window.alert = () => {};
+{ const f = window.fetch.bind(window); window.fetch = (...a) => booted ? Promise.reject(new TypeError('offline')) : f(...a); }
+const store = new Map(); let saveOut = null;
+const LS = { __proto__: null, getItem: k => store.has(k) ? store.get(k) : null, setItem(k, v) { store.set(k, String(v)); saveOut?.(k, String(v)); }, removeItem(k) { store.delete(k); saveOut?.(k, null); }, key: i => [...store.keys()][i] ?? null, get length() { return store.size; }, clear() { store.clear(); } };
+const LSP = new Proxy(LS, {   // Ruffle greift ueber localStorage[name] zu
+  get: (o, k) => k in o ? o[k] : store.get(k), set: (o, k, v) => (o.setItem(k, v), true), has: (o, k) => k in o || store.has(k),
+  deleteProperty: (o, k) => (o.removeItem(k), true), ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: (o, k) => store.has(k) ? { value: store.get(k), writable: true, enumerable: true, configurable: true } : undefined });
+Object.defineProperty(window, 'localStorage', { get: () => LSP, configurable: true });
+
+/* Ton: Ruffle mischt im Takt des Spiels, abgespielt wird ueber den echten Ausgang der Hauptseite */
+let spk = () => null, head = 0, mute = false; const nodes = [];
+class Ctx {
+  constructor() { this.sampleRate = 44100; this.destination = {}; this.state = 'running'; }
+  get currentTime() { return vt / 1000; }
+  resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); } close() { return Promise.resolve(); }
+  addEventListener() {} removeEventListener() {}
+  createBuffer(c, n) { const d = Array.from({ length: c }, () => new Float32Array(n)); return { length: n, numberOfChannels: c, sampleRate: 44100, duration: n / 44100, getChannelData: i => d[i], copyToChannel: (s, i, o = 0) => d[i].set(s, o) }; }
+  createBufferSource() { const s = { buffer: null, onended: null, connect() {}, disconnect() {}, stop() {}, addEventListener() {}, start(w = 0) { nodes.push({ s, end: Math.max(w, vt / 1000) + s.buffer.length / 44100 }); play(s.buffer); } }; return s; }
+}
+function play(b) {
+  const out = spk(); if (mute || !out || out.state !== 'running') return; const now = out.currentTime; if (head < now + .012) head = now + .07; if (head > now + .5) return;
+  const l = b.getChannelData(0), r = b.getChannelData(1); let any = false; for (let i = 0; i < l.length; i += 16) if (l[i] || r[i]) { any = true; break; }
+  if (any) { const x = out.createBuffer(2, b.length, 44100), n = out.createBufferSource(); x.copyToChannel(l, 0); x.copyToChannel(r, 1); n.buffer = x; n.connect(out.destination); n.start(head); }
+  head += b.length / 44100;
+}
+window.AudioContext = window.webkitAudioContext = Ctx;
+{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, a) { const c = g.call(this, t, a); if (c && !c.__h && /webgl/.test(t)) { c.__h = 1; const b = c.bindFramebuffer; c.bindFramebuffer = function (x, f) { if (!f) drew = true; return b.call(this, x, f); }; } return c; }; }
+
+let P = null, cv = null; const held = new Map(), tiny = document.createElement('canvas'); tiny.width = 12; tiny.height = 9;
+const key = (t, k) => P.dispatchEvent(new KeyboardEvent(t, { key: k[0], code: k[1], keyCode: k[2], which: k[2], bubbles: true, composed: true, cancelable: true }));
+const ptr = (t, x, y, b, bs) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: b, buttons: bs, clientX: x, clientY: y, bubbles: true, composed: true, cancelable: true }));
+function input(p, e) {   // p = Spieler 0/1. Halten beide dieselbe Taste, gilt sie bis der letzte loslaesst
+  const [t, a, b] = e, up = (c, k) => { if (!(h(c) & 1 << p)) return; const m = h(c) & ~(1 << p); held.get(c).m = m; if (!m) key('keyup', k); }, h = c => held.get(c)?.m || 0;
+  if (t === 'd') { const m = h(a[1]); held.set(a[1], { m: m | 1 << p, k: a }); if (!m) key('keydown', a); }
+  else if (t === 'u') up(a[1], a);
+  else if (t === 'X') input(1, ['x']);
+  else if (t === 'x') for (const [c, v] of held) up(c, v.k);
+  else if (t === 'm') ptr('pointermove', a, b, -1, 0);
+  else if (t === 'b') { ptr('pointermove', a, b, -1, 0); ptr('pointerdown', a, b, 0, 1); }
+  else if (t === 'e') ptr('pointerup', a, b, 0, 0);
+}
+window.SYNC = {
+  async boot(o) {
+    sd = o.seed | 0; T0 = o.t0; TZ = o.tz; Object.defineProperty(window, 'devicePixelRatio', { get: () => o.dpr, configurable: true });
+    for (const [k, v] of Object.entries(o.store)) store.set(k, v); saveOut = o.onsave; spk = o.audio;
+    window.RufflePlayer = { config: { publicPath: '../slacking/ruffle/', autoplay: 'on', unmuteOverlay: 'hidden', letterbox: 'off', splashScreen: false, contextMenu: 'off', allowScriptAccess: false, allowNetworking: 'internal', openUrlMode: 'deny', scale: 'showAll', quality: 'medium', forceScale: true, polyfills: false, warnOnUnsupportedContent: false } };
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../slacking/ruffle/ruffle.js'; s.onload = ok; s.onerror = () => no(new Error('Player lädt nicht')); document.head.append(s); });
+    P = window.RufflePlayer.newest().createPlayer(); P.style.cssText = 'width:100vw;height:100vh'; document.body.append(P);
+    await P.ruffle().load({ data: o.data, swfFileName: o.name });
+    for (let i = 0; i < 200 && !(cv = P.shadowRoot?.querySelector('canvas')); i++) await new Promise(r => setTimeout(r, 25));
+    if (!cv) throw new Error('Spiel startet nicht'); await new Promise(r => setTimeout(r, 150)); booted = true;
+    cv.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true })); ptr('pointerenter', 0, 0, -1, 0);
+    sd = o.seed ^ 0x51ED27; vt = 0; await 0;
+  },
+  tick(a, b) {
+    drew = false; if (a) for (const e of a) input(0, e); if (b) for (const e of b) input(1, e);
+    vt += STEP; const q = [...raf.values()]; raf.clear(); for (const f of q) f(vt);
+    for (let i = 0; i < nodes.length; i++) if (nodes[i].end <= vt / 1000) { const n = nodes.splice(i--, 1)[0]; n.s.onended?.(new Event('ended')); }
+  },
+  flush() { window.dispatchEvent(new Event('pagehide')); },
+  look() { if (!drew) return null; const x = tiny.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 12, 9); const d = x.getImageData(0, 0, 12, 9).data, r = []; for (let i = 0; i < d.length; i += 4) r.push(d[i] >> 2, d[i + 1] >> 2, d[i + 2] >> 2); return r; },
+  mute(v) { mute = v; }, get vt() { return vt; }, get canvas() { return cv; }, rnd: () => sd, player: () => P
+};
+</script></body>
