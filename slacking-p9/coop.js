@@ -121,13 +121,13 @@ class Session {
   }
   frame(now) {
     if (!this.S || !this.started || this.busy) return; const dt = Math.min(200, now - (this.last || now)); this.last = now;
-    const chase = this.role === 1 && this.turn < this.upto && !this.live(); this.acc = Math.min(this.acc + dt * (this.live() ? this.pace() : 1), 120);
+    const chase = this.role === 1 && this.turn < this.upto && !this.live(); this.acc = Math.min(this.acc + dt * (this.live() ? this.pace() : 1), 50);
     this.busy = true; this.run(now, chase).finally(() => this.busy = false);
   }
   pace() { if (!this.rc) return 1; const there = this.rc.cur + (performance.now() - this.rc.at + this.line.rtt / 2) / TURN, a = this.turn - there; this.adv += (a - this.adv) * .05; return Math.max(.92, Math.min(1.05, 1 - this.adv * .025)); }
   async run(now, chase) {
     const t0 = performance.now(), S = this.S, STEP = 1000 / 60; let did = false;
-    while (chase ? performance.now() - t0 < 26 && this.turn < this.upto : this.acc >= STEP - .01 && performance.now() - t0 < 60) {
+    while (chase ? performance.now() - t0 < 26 && this.turn < this.upto : this.acc >= STEP - .01 && performance.now() - t0 < 30) {
       let a, b;
       if (this.sub === 0) {
         if (this.role === 0 || !chase) this.plan();

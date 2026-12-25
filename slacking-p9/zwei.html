@@ -16,7 +16,7 @@ async function one(id){
   while(performance.now()<e){const w=i%2?A:B,k=['up','left','right','down','space','w','a','d'][Math.random()*8|0];ev(w,`K.down('${k}')`);const x=Math.random()*ev(w,'N.init.w')|0,y=Math.random()*ev(w,'N.init.h')|0;if(i%3===0&&q.get('m')!=='0'){ev(w,`N.put(['b',${x},${y}])`)}await W(180);ev(w,`K.up('${k}')`);if(i%3===0&&q.get('m')!=='0')ev(w,`N.put(['e',${x},${y}])`);await W(120);i++;
     for(const [p,l] of [[A,L1],[B,L2]])for(const [k2,v] of ev(p,'[...N.looks]'))l.set(k2,v)}
   for(const [k,v] of L1){const u=L2.get(k);if(!u)continue;tot++;const d=v.reduce((s,z,j)=>s+Math.abs(z-u[j]),0)/v.length;res.push(+d.toFixed(2));}
-  const S='[N.turn,N.D,Math.round(N.line.rtt),N.line.p2p,N.ep,N.bad]';log('  Bilder',res,'Runden/s',Math.round(ev(A,'N.turn')/((performance.now()-t)/1000)),'A',ev(A,S),'B',ev(B,S),'Zufall gleich',ev(A,'N.turn')===ev(B,'N.turn')?ev(A,'N.S.rnd()')===ev(B,'N.S.rnd()'):'-');
+  const S='[N.turn,N.D,Math.round(N.line.rtt),N.line.p2p,N.ep,N.bad]';log('  Bilder',tot,'Abweichung max',Math.max(0,...res),'Kern',ev(A,'N.S.player().ruffle().rendererDebugInfo?.slice?.(0,60)||N.S.canvas.__2d||"gl"'),'Runden/s',Math.round(ev(A,'N.turn')/((performance.now()-t)/1000)),'A',ev(A,S),'B',ev(B,S),'Zufall gleich',ev(A,'N.turn')===ev(B,'N.turn')?ev(A,'N.S.rnd()')===ev(B,'N.S.rnd()'):'-');
 }
 (async()=>{await W(4000);for(const id of q.get('g').split(',')){try{await one(id)}catch(e){log(id,'FEHLER',e.message,(()=>{try{return ev(b.contentWindow,"$('waitT').textContent")+' | '+ev(a.contentWindow,"$('coopState').textContent+$('waitT').textContent")}catch(x){return ''}})())}if(q.get('stay')!=='1'){a.src=b.src='about:blank'}await W(700)}log('FERTIG');document.title='FERTIG'})()
 </script>

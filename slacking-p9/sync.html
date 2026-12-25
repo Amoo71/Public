@@ -40,7 +40,7 @@ function play(b) {
   head += b.length / 44100;
 }
 window.AudioContext = window.webkitAudioContext = Ctx;
-{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, a) { const c = g.call(this, t, a); if (c && !c.__h && /webgl/.test(t)) { c.__h = 1; const b = c.bindFramebuffer; c.bindFramebuffer = function (x, f) { if (!f) drew = true; return b.call(this, x, f); }; } return c; }; }
+{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, a) { const c = g.call(this, t, a); if (c && !c.__h && /webgl/.test(t)) { c.__h = 1; const b = c.bindFramebuffer; c.bindFramebuffer = function (x, f) { if (!f) drew = true; return b.call(this, x, f); }; } if (c && t === '2d') this.__2d = 1; if (c && !c.__h && t === 'webgpu') { c.__h = 1; const o = c.getCurrentTexture; c.getCurrentTexture = function () { drew = true; return o.call(this); }; } return c; }; }
 
 let P = null, cv = null; const held = new Map(), tiny = document.createElement('canvas'); tiny.width = 12; tiny.height = 9;
 const key = (t, k) => P.dispatchEvent(new KeyboardEvent(t, { key: k[0], code: k[1], keyCode: k[2], which: k[2], bubbles: true, composed: true, cancelable: true }));
@@ -74,7 +74,7 @@ window.SYNC = {
     for (let i = 0; i < nodes.length; i++) if (nodes[i].end <= vt / 1000) { const n = nodes.splice(i--, 1)[0]; n.s.onended?.(new Event('ended')); }
   },
   flush() { window.dispatchEvent(new Event('pagehide')); },
-  look() { if (!drew) return null; const x = tiny.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 12, 9); const d = x.getImageData(0, 0, 12, 9).data, r = []; for (let i = 0; i < d.length; i += 4) r.push(d[i] >> 2, d[i + 1] >> 2, d[i + 2] >> 2); return r; },
+  look() { if (!drew && !cv.__2d) return null; const x = tiny.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 12, 9); const d = x.getImageData(0, 0, 12, 9).data, r = []; for (let i = 0; i < d.length; i += 4) r.push(d[i] >> 2, d[i + 1] >> 2, d[i + 2] >> 2); return r; },
   mute(v) { mute = v; }, get vt() { return vt; }, get canvas() { return cv; }, rnd: () => sd, player: () => P
 };
 </script></body>
