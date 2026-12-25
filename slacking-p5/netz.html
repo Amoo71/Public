@@ -1,0 +1,4 @@
+<!doctype html><meta charset=utf-8><title>Netz</title><pre id=o></pre><script>
+const r=Math.random().toString(36).slice(2,8);const L=['id=elli2p-7-'+(1000+Math.random()*9000|0)+'-h&token=ab'+r+'&version=1.5.5','id=elliprobe'+r+'&token=x','id=ellis2p'+r+'h&token=ab'+r+'&version=1.5.5'];
+for(const q of L){const t=performance.now(),l=document.createElement('div');l.textContent=q+' …';o.append(l);const w=new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&'+q);w.onopen=()=>l.textContent+=' offen '+Math.round(performance.now()-t);w.onmessage=e=>l.textContent+=' ['+e.data.slice(0,120)+'] '+Math.round(performance.now()-t);w.onclose=e=>l.textContent+=' zu '+e.code+' '+Math.round(performance.now()-t)}
+</script>
