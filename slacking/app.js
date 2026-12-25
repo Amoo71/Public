@@ -43,14 +43,21 @@ async function files(id) {   // Dateiliste beim Archive nachschlagen statt Datei
 async function getSwf(g, progress) {
   try { const v = await idb('readonly', s => s.get(g.id)); if (v) return new Uint8Array(v); } catch (e) {}
   let err = 'keine Spieldatei gefunden';
-  for (const url of (await files(g.id)).swf.slice(0, 3)) {
+  for (let round = 0; round < 5; round++) {   // das Archive hat oefter kurze Aussetzer
+    if (round) await new Promise(r => setTimeout(r, 700 * round));
     try {
-      const r = await fetch(url); if (!r.ok) { err = 'Archive ' + r.status; continue; }
-      const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let n = 0;
-      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; progress?.(n, total); }
-      const b = new Uint8Array(await new Blob(parts).arrayBuffer());
-      if (!isSwf(b)) { err = 'keine gültige Spieldatei'; continue; }
-      await storeSwf(g, b); return b;
+      for (let url of (await files(g.id)).swf.slice(0, 3)) {
+        if (round % 2) url = url.replace('//cors.archive.org/', '//archive.org/');   // zweiter Zugang
+        const stop = new AbortController(); let dog = 0; const kick = () => { clearTimeout(dog); dog = setTimeout(() => stop.abort(), 15000); }; kick();
+        try {
+          const r = await fetch(url, { signal: stop.signal, cache: round ? 'no-store' : 'default' }); if (!r.ok) { err = 'Archive ' + r.status; continue; }
+          const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let n = 0;
+          for (;;) { const { done, value } = await rd.read(); if (done) break; kick(); parts.push(value); n += value.length; progress?.(n, total); }
+          const b = new Uint8Array(await new Blob(parts).arrayBuffer());
+          if (!isSwf(b)) { err = 'keine gültige Spieldatei'; continue; }
+          await storeSwf(g, b); return b;
+        } catch (e) { err = 'keine Verbindung zum Archive'; } finally { clearTimeout(dog); }
+      }
     } catch (e) { err = 'keine Verbindung zum Archive'; }
   }
   throw new Error(err);
@@ -199,14 +206,14 @@ function stop() {
   clearInterval(timer); K.clear(); autosave(); window.coopStop?.(); wake?.release?.().catch(() => {}); wake = null;
   if (player) { player.remove(); player = null; }
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  $('game').hidden = true; $('pad').textContent = ''; document.body.classList.remove('playing'); autosave();
+  $('game').hidden = true; $('game').classList.remove('second'); presetP2 = null; $('pad').textContent = ''; document.body.classList.remove('playing'); autosave();
 }
 $('exit').onclick = () => { stop(); if (fresh) return location.reload(); if (tab === 'home') { shelves(); measure(); } };
 addEventListener('pagehide', e => { if (e.isTrusted) { K.clear(); setTimeout(autosave); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { K.clear(); autosave(); } });
 const focusGame = () => { if (player && document.activeElement !== player) player.focus({ preventScroll: true }); };
 if (document.documentElement.requestFullscreen) { $('full').hidden = false; $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : $('game').requestFullscreen().catch(() => {}); }
-for (const id of ['game', 'guest']) for (const t of ['gesturestart', 'contextmenu', 'selectstart']) $(id).addEventListener(t, e => e.preventDefault());
+for (const id of ['game']) for (const t of ['gesturestart', 'contextmenu', 'selectstart']) $(id).addEventListener(t, e => e.preventDefault());
 
 /* ========== Tasten ========== */
 const KEY = { up: ['ArrowUp', 'ArrowUp', 38], down: ['ArrowDown', 'ArrowDown', 40], left: ['ArrowLeft', 'ArrowLeft', 37], right: ['ArrowRight', 'ArrowRight', 39], space: [' ', 'Space', 32], ctrl: ['Control', 'ControlLeft', 17], shift: ['Shift', 'ShiftLeft', 16], enter: ['Enter', 'Enter', 13], esc: ['Escape', 'Escape', 27], '[': ['[', 'BracketLeft', 219], ']': [']', 'BracketRight', 221], ',': [',', 'Comma', 188], '.': ['.', 'Period', 190], '/': ['/', 'Slash', 191], '+': ['+', 'NumpadAdd', 107], back: ['Backspace', 'Backspace', 8] };
@@ -218,7 +225,7 @@ const label = k => k ? LABEL[k] || (k.startsWith('num') ? 'N' + k[3] : k.toUpper
    pro Sekunde ab, ein kurzer Tipp ginge sonst zwischen zwei Bildern verloren. */
 const K = {
   h: new Map(),
-  send(t, k) { const [key, code, keyCode] = KEY[k]; player?.dispatchEvent(new KeyboardEvent(t, { key, code, keyCode, which: keyCode, bubbles: true, composed: true, cancelable: true })); },
+  send(t, k) { if (window.netKey?.(t, KEY[k])) return; const [key, code, keyCode] = KEY[k]; player?.dispatchEvent(new KeyboardEvent(t, { key, code, keyCode, which: keyCode, bubbles: true, composed: true, cancelable: true })); },
   down(k) { if (!KEY[k]) return; focusGame(); let s = this.h.get(k); if (s?.off) { clearTimeout(s.off); this.send('keyup', k); s = null; } if (s) { s.n++; return; } this.h.set(k, { n: 1, t: performance.now() }); this.send('keydown', k); },
   up(k) { const s = this.h.get(k); if (!s || s.off || --s.n > 0) return; const fin = () => { this.h.delete(k); this.send('keyup', k); }, w = 110 - (performance.now() - s.t); if (w > 0) s.off = setTimeout(fin, w); else fin(); },
   clear() { for (const [k, s] of this.h) { clearTimeout(s.off); this.send('keyup', k); } this.h.clear(); }
@@ -227,7 +234,9 @@ const K = {
 /* ========== Belegung je Spiel und Spieler: [hoch, runter, links, rechts, A, B, C] ========== */
 const SLOT = ['u', 'd', 'l', 'r', 'A', 'B', 'C'];
 const base = (g, p) => g[p] || (p === 'p2' ? g.p1 : null) || (g.kind === 's' ? [null, null, 'left', 'right', null, null, null] : g.kind === 'k' || g.kind === 'a' ? ['up', 'down', 'left', 'right', 'space', null, null] : [null, null, null, null, null, null, null]);
-const mapOf = (g, p) => load('ctl:' + g.id, {})[p] || base(g, p);
+let presetP2 = null;   // Vorschlag von Handy 1, solange Handy 2 nichts Eigenes eingestellt hat
+const mapOf = (g, p) => load('ctl:' + g.id, {})[p] || (p === 'p2' && presetP2) || base(g, p);
+const me = () => window.netRole?.() === 1 ? 'p2' : 'p1';
 
 /* ========== Bedienfeld (auch fuer das zweite Handy) ========== */
 function press(b, on, off) {
@@ -255,31 +264,30 @@ function padInto(host, m, send) {   // m = welche der 7 Plaetze belegt sind
   m.slice(4).forEach((k, i) => { if (!k) return; const b = el('button', 'k act n' + i, 'ABC'[i]); press(b, () => send('ABC'[i], true), () => send('ABC'[i], false)); R.append(b); });
 }
 function buildPad() {
-  const g = current, host = $('pad'), m = mapOf(g, 'p1'); K.clear(); host.className = '';
+  const g = current, host = $('pad'), m = mapOf(g, me()); K.clear(); host.className = '';
   if (g.kind === 's') {
     host.textContent = ''; host.className = 'slack'; host.style.setProperty('--s', settings.size / 100);
     const add = (cls, k, content) => { const b = el('button', 'k ' + cls); b.append(content); b.setAttribute('aria-label', label(k)); press(b, () => K.down(k), () => K.up(k)); return b; };
     const nums = el('div', 'nums'); for (const c of '1234567890+') nums.append(add('num', c, c));
     host.append(add('arrow l', m[2] || 'left', icon('l')), nums, add('arrow r', m[3] || 'right', icon('r')));
   } else { host.classList.toggle('none', !m.some(Boolean)); padInto(host, m, (s, on) => { const k = m[SLOT.indexOf(s)]; if (k) on ? K.down(k) : K.up(k); }); }
-  window.coopHello?.();
 }
 
 /* ========== Steuerung einstellen ========== */
 let who = 'p1', slot = -1;
 const PICK = ['up', 'down', 'left', 'right', 'space', 'enter', 'shift', 'ctrl', ...'abcdefghijklmnopqrstuvwxyz1234567890[],./+', 'num0', 'num1', 'num2', 'num3', 'num4', 'num5'];
 function cfgUI() {
-  const m = mapOf(current, who); document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === who)); document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === settings.style)); $('size').value = settings.size;
+  $('segP').hidden = !!window.netOn?.(); const m = mapOf(current, who); document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === who)); document.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === settings.style)); $('size').value = settings.size;
   const h = $('map'); h.textContent = '';
   SLOT.forEach((s, i) => { const b = el('button', 'slot s' + s); b.setAttribute('aria-pressed', i === slot); b.append('udlr'.includes(s) ? icon(s) : el('b', '', s), el('span', '', label(m[i]))); b.onclick = () => { slot = slot === i ? -1 : i; cfgUI(); }; h.append(b); });
   const p = $('picker'); p.hidden = slot < 0; p.textContent = '';
   if (slot >= 0) for (const k of [null, ...PICK]) { const b = el('button', 'pk', label(k)); b.onclick = () => { const c = load('ctl:' + current.id, {}); c[who] = m.map((x, i) => i === slot ? k : x); keep('ctl:' + current.id, c); slot = -1; cfgUI(); buildPad(); }; p.append(b); }
 }
-$('cfg').onclick = () => { K.clear(); slot = -1; who = 'p1'; cfgUI(); openWin('cfgSheet'); };
+$('cfg').onclick = () => { if (!current) return; K.clear(); slot = -1; who = me(); cfgUI(); openWin('cfgSheet'); };
 document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { who = b.dataset.p; slot = -1; cfgUI(); });
 document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { settings.style = b.dataset.s; keep('set', settings); cfgUI(); buildPad(); });
 $('size').oninput = e => { settings.size = +e.target.value; keep('set', settings); $('pad').style.setProperty('--s', settings.size / 100); };
-$('reset').onclick = () => { localStorage.removeItem(META + 'ctl:' + current.id); settings.size = 100; keep('set', settings); slot = -1; cfgUI(); buildPad(); };
+$('reset').onclick = () => { const c = load('ctl:' + current.id, {}); if (window.netOn?.()) delete c[me()]; else { delete c.p1; delete c.p2; } keep('ctl:' + current.id, c); settings.style = 'joystick'; settings.size = 100; keep('set', settings); slot = -1; cfgUI(); buildPad(); };
 
 /* ========== Spielstände ========== */
 const say = t => { $('msg').textContent = t; };
@@ -315,15 +323,15 @@ if (!window.PublicKeyCredential) $('pkSave').disabled = $('pkLoad').disabled = t
 async function cacheAssets() { if (!('serviceWorker' in navigator)) return; const r = await navigator.serviceWorker.ready; r.active?.postMessage(performance.getEntriesByType('resource').map(x => x.name).filter(u => u.includes('/ruffle/'))); }
 let fresh = false;   // neue Version da: sofort neu laden, mitten im Spiel erst nach dem Beenden
 if ('serviceWorker' in navigator) {
-  const had = !!navigator.serviceWorker.controller, join = new URLSearchParams(location.search).has('join');
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || join) return; if (player || $('play').disabled) fresh = true; else location.reload(); });
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) return; if (document.body.classList.contains('playing') || $('play').disabled) fresh = true; else location.reload(); });
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 async function preload() {   // alle Titelbilder im Hintergrund holen, danach sind sie immer sofort da
   if (!('serviceWorker' in navigator) || navigator.connection?.saveData) return; await navigator.serviceWorker.ready;
-  const l = GAMES.map(cover); const work = async () => { for (let u; (u = l.shift());) { while (player) await new Promise(r => setTimeout(r, 3000)); try { await fetch(u, { priority: 'low' }); } catch (e) {} } };
+  const l = GAMES.map(cover); const work = async () => { for (let u; (u = l.shift());) { while (document.body.classList.contains('playing')) await new Promise(r => setTimeout(r, 3000)); try { await fetch(u, { priority: 'low' }); } catch (e) {} } };
   for (let i = 0; i < 4; i++) work();
 }
 restore(); navigator.storage?.persist?.();
-if (!new URLSearchParams(location.search).has('join')) fetch('games.json').then(r => r.json()).then(j => { GAMES = j.games; heroCards(); go('home'); setTimeout(preload, 2500); }).catch(() => { $('shelves').textContent = 'Keine Verbindung.'; });
-let rs = 0; addEventListener('resize', () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(() => { if (tab === 'home' && !player) measure(); }); });
+fetch('games.json').then(r => r.json()).then(j => { GAMES = j.games; heroCards(); go('home'); setTimeout(preload, 2500); }).catch(() => { $('shelves').textContent = 'Keine Verbindung.'; });
+let rs = 0; addEventListener('resize', () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(() => { if (tab === 'home' && !document.body.classList.contains('playing')) measure(); }); });

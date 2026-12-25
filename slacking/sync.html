@@ -59,8 +59,8 @@ window.SYNC = {
   async boot(o) {
     sd = o.seed | 0; T0 = o.t0; TZ = o.tz; Object.defineProperty(window, 'devicePixelRatio', { get: () => o.dpr, configurable: true });
     for (const [k, v] of Object.entries(o.store)) store.set(k, v); saveOut = o.onsave; spk = o.audio;
-    window.RufflePlayer = { config: { publicPath: '../slacking/ruffle/', autoplay: 'on', unmuteOverlay: 'hidden', letterbox: 'off', splashScreen: false, contextMenu: 'off', allowScriptAccess: false, allowNetworking: 'internal', openUrlMode: 'deny', scale: 'showAll', quality: 'medium', forceScale: true, polyfills: false, warnOnUnsupportedContent: false } };
-    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../slacking/ruffle/ruffle.js'; s.onload = ok; s.onerror = () => no(new Error('Player lädt nicht')); document.head.append(s); });
+    window.RufflePlayer = { config: { publicPath: 'ruffle/', autoplay: 'on', unmuteOverlay: 'hidden', letterbox: 'off', splashScreen: false, contextMenu: 'off', allowScriptAccess: false, allowNetworking: 'internal', openUrlMode: 'deny', scale: 'showAll', quality: 'medium', forceScale: true, polyfills: false, warnOnUnsupportedContent: false } };
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ruffle/ruffle.js'; s.onload = ok; s.onerror = () => no(new Error('Player lädt nicht')); document.head.append(s); });
     P = window.RufflePlayer.newest().createPlayer(); P.style.cssText = 'width:100vw;height:100vh'; document.body.append(P);
     await P.ruffle().load({ data: o.data, swfFileName: o.name });
     for (let i = 0; i < 200 && !(cv = P.shadowRoot?.querySelector('canvas')); i++) await new Promise(r => setTimeout(r, 25));

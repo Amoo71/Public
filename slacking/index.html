@@ -72,6 +72,7 @@
 <div id="game" hidden>
   <nav id="bar"><button id="exit" class="orb" aria-label="Beenden"><svg><use href="#i-x"/></svg></button><button id="cfg" class="orb" aria-label="Steuerung"><svg><use href="#i-gear"/></svg></button><button id="coop" class="orb" aria-label="Zweites Handy verbinden"><svg><use href="#i-two"/></svg></button><button id="full" class="orb" aria-label="Vollbild" hidden><svg><use href="#i-full"/></svg></button><span id="link" hidden></span></nav>
   <div id="stage"></div><div id="pad"></div>
+  <div id="wait" role="status" hidden><i class="spin"></i><span id="waitT"></span><button id="again" class="pill" hidden>Neu verbinden</button></div>
 </div>
 
 <div id="cfgSheet" class="scrim" hidden><div class="glass window small" role="dialog" aria-modal="true" aria-label="Steuerung">
@@ -88,11 +89,6 @@
   <h2>Zweites Handy</h2><p id="pinShow" aria-label="PIN"></p><div id="qr"></div><p id="coopState" role="status"></p>
   <button id="share" class="pill" hidden>Link teilen</button></div></div>
 
-<div id="guest" hidden>
-  <nav id="gbar"><button id="gexit" class="orb" aria-label="Trennen"><svg><use href="#i-x"/></svg></button><button id="gcfg" class="orb" aria-label="Joystick oder Steuerkreuz"><svg><use href="#i-gear"/></svg></button><span id="gping"></span></nav>
-  <div id="gstage"><video id="gvideo" playsinline autoplay muted></video><div id="gstate" role="status"><i class="spin"></i><span></span><button id="gretry" class="pill" hidden>Neu verbinden</button></div></div><div id="gpad"></div>
-</div>
-
-<script src="qrcode.js"></script><script src="peerjs.min.js"></script><script src="app.js"></script><script src="coop.js"></script>
+<script src="qrcode.js"></script><script src="app.js"></script><script src="coop.js"></script>
 </body>
 </html>
