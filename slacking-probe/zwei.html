@@ -7,7 +7,7 @@ async function until(f,t){const e=performance.now()+t;for(;;){let v;try{v=f()}ca
 function hook(w){ if(q.get('rtc')==='0')w.RTCPeerConnection=class{constructor(){throw 1}} }
 async function one(id){
   a.src='./?x'+Math.random();await W(300);const A=a.contentWindow;await until(()=>ev(A,'GAMES.length'),20000);hook(A);
-  ev(A,`openGame(byId('${id}'))`);await W(500);ev(A,`$('play').click()`);await until(()=>ev(A,'!!player'),60000);await W(2500);ev(A,`$('coop').click()`);
+  ev(A,`openGame(byId('${id}'))`);await W(500);ev(A,`$('play').click()`);await until(()=>ev(A,'!!player'),60000);await W(1500);ev(A,`$('coop').click()`);
   const pin=await until(()=>ev(A,`N&&N.open&&N.pin`),30000);const t=performance.now();b.src='./?y'+Math.random();await W(300);const B=b.contentWindow;await until(()=>ev(B,'GAMES.length'),20000);hook(B);ev(B,`guest('${pin}')`);
   await until(()=>ev(B,'N&&N.rf===0&&N.turn>3'),90000);log(id,'verbunden nach',Math.round((performance.now()-t)/100)/10+' s','Broker',ev(A,'N.mail.ws.map(w=>w&&w.ok?1:0)'));
   let mx=0;const ks=['ArrowUp','ArrowLeft','ArrowRight'];const G=x=>ev(x,'N.S');const sec=+q.get('sec')||25,e=performance.now()+sec*1000;let i=0;

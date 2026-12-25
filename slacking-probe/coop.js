@@ -6,14 +6,24 @@
    Weg klappt auch, wenn jeder in seinem eigenen Mobilnetz ist. Alles ist Ende-zu-Ende verschluesselt. */
 const VER = 7, TICKS = 2, TURN = 1000 / 60 * TICKS, INF = 1e9;
 const BROKER = window.MQTT_OPTS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const POST = window.POST_OPTS ?? 'wss://0.peerjs.com/peerjs';   // nur zum Kennenlernen, nicht fuer das Spiel selbst
 const ICE = window.ICE_OPTS || [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const ENC = new TextEncoder(), DEC = new TextDecoder(), hex = n => [...rnd(n)].map(x => x.toString(16).padStart(2, '0')).join('');
 const every = (ms, f) => { const t = setInterval(f, ms); f(); return () => clearInterval(t); };
 
 /* ========== Vermittler: winziger MQTT-Client ========== */
 class Mail {
-  constructor(topic, got) { this.topic = topic; this.got = got; this.ws = []; this.dead = false; BROKER.forEach((u, i) => this.open(u, i, 0)); }
-  get up() { return this.ws.filter(w => w?.ok).length; }
+  constructor(topic, got) { this.topic = topic; this.got = got; this.ws = []; this.dead = false; BROKER.forEach((u, i) => this.open(u, i, 0)); if (POST) this.knock(0); }
+  get relay() { return this.ws.filter(w => w?.ok).length; }
+  get up() { return this.relay + (this.post?.ok ? 1 : 0); }
+  knock(n) {
+    if (this.dead) return; let w; try { w = this.post = new WebSocket(POST + '?key=peerjs&id=' + this.topic.replace(/\//g, '-') + '&token=' + hex(6) + '&version=1.5.5'); } catch (e) { return; }
+    w.onmessage = e => { let o; try { o = JSON.parse(e.data); } catch (x) { return; }
+      if (o.type === 'OPEN') { w.ok = true; n = 0; w.ping = setInterval(() => { if (w.readyState === 1) w.send('{"type":"HEARTBEAT"}'); }, 5000); this.onup?.(); }
+      else if (o.type === 'ID-TAKEN') { w.taken = true; this.ontaken?.(); }
+      else if (o.payload?.d) { try { this.got(un64(o.payload.d)); } catch (x) {} } };
+    w.onclose = () => { clearInterval(w.ping); w.ok = false; if (!this.dead) setTimeout(() => this.knock(n + 1), Math.min(20000, 1500 * 2 ** n)); };
+  }
   open(url, i, n) {
     if (this.dead) return; let w; const retry = () => { if (this.ws[i] !== w) return; this.ws[i] = null; clearInterval(w?.ping); clearTimeout(w?.to); if (!this.dead) setTimeout(() => this.open(url, i, n + 1), Math.min(15000, 1000 * 2 ** n)); };
     try { w = new WebSocket(url, 'mqtt'); } catch (e) { return; } this.ws[i] = w; w.binaryType = 'arraybuffer'; let buf = new Uint8Array(0);
@@ -32,8 +42,10 @@ class Mail {
     };
     w.onclose = retry; w.onerror = () => {};
   }
-  send(topic, data) { const t = str(topic), b = new Uint8Array(t.length + data.length); b.set(t); b.set(data, t.length); const p = pkt(0x30, b); for (const w of this.ws) if (w?.ok && w.readyState === 1 && w.bufferedAmount < 60000) w.send(p); }
-  close() { this.dead = true; for (const w of this.ws) { if (!w) continue; clearInterval(w.ping); clearTimeout(w.to); try { w.close(); } catch (e) {} } this.ws = []; }
+  send(topic, data, game) {
+    if (!game && this.post?.ok && this.post.readyState === 1) this.post.send(JSON.stringify({ type: 'CANDIDATE', dst: topic.replace(/\//g, '-'), payload: { d: b64(data) } }));
+    const t = str(topic), b = new Uint8Array(t.length + data.length); b.set(t); b.set(data, t.length); const p = pkt(0x30, b); for (const w of this.ws) if (w?.ok && w.readyState === 1 && w.bufferedAmount < 60000) w.send(p); }
+  close() { this.dead = true; try { this.post?.close(); } catch (e) {} for (const w of this.ws) { if (!w) continue; clearInterval(w.ping); clearTimeout(w.to); try { w.close(); } catch (e) {} } this.ws = []; }
 }
 const str = s => { const b = ENC.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
 function pkt(h, body) { let l = body.length; const L = []; do { let x = l % 128; l = l / 128 | 0; if (l) x |= 128; L.push(x); } while (l); const r = new Uint8Array(1 + L.length + body.length); r[0] = h; r.set(L, 1); r.set(body, 1 + L.length); return r; }
@@ -49,7 +61,7 @@ class Line {
   async send(o) {
     let b; try { b = await this.wrap(o); } catch (e) { return; } if (this.dead) return; const q = this.p2p;
     if (this.dc?.readyState === 'open' && this.dc.bufferedAmount < 60000) try { this.dc.send(b); } catch (e) {}
-    if (!q) this.mail.send(this.topic, b);   // solange der direkte Weg nicht sicher steht, laeuft alles auch ueber den Vermittler
+    if (!q) this.mail.send(this.topic, b, o.t === 'p');   // solange der direkte Weg nicht sicher steht, laeuft alles auch ueber den Vermittler
   }
   async take(b, dc) {
     let o; try { o = JSON.parse(DEC.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(1, 13) }, this.key, b.slice(13)))); } catch (e) { return; }
@@ -142,7 +154,7 @@ class Session {
   push(force) {
     if (this.rf >= INF && !force && this.turn % 8) return; const now = performance.now(), relay = !this.line.p2p, i = [], from = Math.max(this.ack, this.rf < INF ? this.rf : 0, this.next - 90);
     let fresh = 0; if (this.rf < INF) for (let k = from; k < this.next; k++) { const m = this.mine.get(k); if (!m) break; i.push(m); if (k > this.sent && m.length) fresh++; }
-    if (relay && !force && !fresh && now - (this.pushT || 0) < TURN * 1.7) return; this.pushT = now; this.sent = this.next - 1;
+    if (relay && !force && !fresh && now - (this.pushT || 0) < TURN * .8) return; this.pushT = now; this.sent = this.next - 1;
     const p = { t: 'p', ep: this.ep, cur: this.turn, f: from, i, a: this.head, rf: this.rf, l: this.low, n: Math.round(now), e: this.echo?.n, h: this.echo ? Math.round(now - this.echo.at) : 0 };
     if (now - this.lowT > 1200) { this.lowT = now; this.low = 9; } if (this.mark) { p.c = this.mark; this.mark = null; } this.line.send(p);
   }
@@ -152,7 +164,7 @@ class Session {
     if (this.role === 1 && this.rf >= INF && p.rf < INF) { this.rf = p.rf; this.head = Math.max(this.head, p.rf); this.D = this.first(); }
     if (p.i.length) { if (this.role === 0 && this.head < this.rf) this.head = this.rf; p.i.forEach((x, k) => { const n = p.f + k; if (n >= this.head && n >= this.turn && !this.theirs.has(n) && Array.isArray(x)) this.theirs.set(n, x.filter(okay)); }); while (this.theirs.has(this.head)) this.head++; }
     if (p.a > this.ack) { for (let k = this.ack; k < p.a; k++) if (k < this.turn) this.mine.delete(k); this.ack = p.a; }
-    if (this.rf < INF && now - this.dT > 1300 && p.l < 9) { if (p.l < 1 && this.D < 14) { this.D++; this.dT = now; this.calm = 0; } else if (p.l >= 3) { if (++this.calm > 40 && this.D > 1) { this.D--; this.dT = now; this.calm = 0; } } else this.calm = 0; }
+    if (this.rf < INF && now - this.dT > 1300 && p.l < 9) { if (p.l < 1 && this.D < 14) { this.D++; this.dT = now; this.calm = 0; } else if (p.l >= 2) { if (++this.calm > 40 && this.D > 1) { this.D--; this.dT = now; this.calm = 0; } } else this.calm = 0; }
     if (p.c) { const m = this.looks.get(p.c[0]); if (m && p.c[1]?.length === m.length) { let d = 0; for (let k = 0; k < m.length; k++) d += Math.abs(m[k] - p.c[1][k]); if (d / m.length > 5) { if (++this.bad === 3) this.apart?.(); } else this.bad = 0; } }
   }
   first() { return Math.max(1, Math.min(10, Math.ceil(this.line.rtt / 2 / TURN) + 1)); }
@@ -169,7 +181,7 @@ const plain = o => ENC.encode(JSON.stringify(o)), parse = b => { try { return b[
 setInterval(() => {   // Anzeige und Aussetzer
   const n = N; if (!n?.line) return; const now = performance.now(), quiet = now - n.line.heard;
   if (n.on && n.rf < INF) $('link').textContent = Math.round(n.line.rtt) + ' ms';
-  if (n.stall && now - n.stall > 700 && n.on) { if (n.role === 0 && quiet > 6000 && n.turn >= n.rf) { n.drop(); return; } waitUI(quiet > 1500 ? (n.role ? 'Warte auf Handy 1 …' : 'Warte auf Spieler 2 …') : 'Verbindung holt auf …'); }
+  if (n.stall && now - n.stall > 700 && n.on) { if (n.role === 0 && quiet > 6000 && n.turn >= n.rf) { n.drop(); return; } waitUI(!n.line.p2p && !n.mail.relay && now - n.stall > 9000 ? 'In diesem Netz gibt es keinen Weg zum anderen Handy. Ein anderes WLAN oder mobile Daten probieren.' : quiet > 1500 ? (n.role ? 'Warte auf Handy 1 …' : 'Warte auf Spieler 2 …') : 'Verbindung holt auf …'); }
   else if (n.on && n.started && !$('wait').hidden && !(n.role === 1 && n.rf >= INF)) waitUI('');
 }, 300);
 
@@ -185,6 +197,7 @@ async function host() {
   const claim = () => {
     const pin = n.pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0'); n.mail?.close(); let asked = false;
     const m = n.mail = new Mail(topic(pin, 'h'), b => mail(b));
+    m.ontaken = () => { if (N === n && n.mail === m && !n.open) claim(); };
     m.onup = () => { if (asked) return; asked = true; m.send(topic(pin, 'h'), plain({ t: 'who', h: me })); setTimeout(() => { if (N !== n || n.mail !== m) return; joinUrl = location.origin + location.pathname + '?join=' + pin; qr(joinUrl); $('pinShow').textContent = pin; $('share').hidden = false; coopSay('PIN eingeben oder Code scannen.'); n.open = true; }, 1100); };
   };
   setTimeout(() => { if (N === n && !n.mail?.up) coopSay('Keine Verbindung. Internet auf Handy 1 prüfen.'); }, 10000);
@@ -194,7 +207,7 @@ async function host() {
     const o = parse(b); if (!o) return;
     if (o.t === 'who' && o.h !== me && n.open) return n.mail.send(topic(n.pin, 'h'), plain({ t: 'taken', to: o.h }));
     if (o.t === 'taken' && o.to === me && !n.open) return claim();
-    if (o.t !== 'join' || !n.open || !/^[0-9a-f]{12}$/.test(o.id) || busy) return; const back = topic(n.pin, o.id);
+    if (o.t !== 'join' || !n.open || !/^[0-9a-f]{12}$/.test(o.id) || !/^[0-9a-f]{12}$/.test(o.box) || busy) return; const back = topic(n.pin, o.box);
     if (o.v !== VER) return n.mail.send(back, plain({ t: 'old' }));
     if (cur && cur.pub === o.pub) return n.mail.send(back, cur.hello);
     if (cur && cur.id !== o.id && performance.now() - n.line.heard < 12000) return n.mail.send(back, plain({ t: 'busy' }));
@@ -235,17 +248,17 @@ window.coopStop = () => { const n = N; if (!n) return; n.line?.send({ t: 'bye' }
 
 /* ========== Handy 2 ========== */
 async function guest(pin) {
-  if (N) { const o = N; N = null; o.close(); } const n = N = new Session(1); n.pin = pin; n.stops = []; let id; try { id = sessionStorage.elli2p ||= hex(6); } catch (e) { id = hex(6); }
+  if (N) { const o = N; N = null; o.close(); } const n = N = new Session(1); n.pin = pin; n.stops = []; const box = hex(6); let id; try { id = sessionStorage.elli2p ||= hex(6); } catch (e) { id = hex(6); }
   document.body.classList.add('playing'); $('game').hidden = false; $('game').dataset.kind = 'm'; $('game').classList.add('second'); $('pad').textContent = ''; waitUI('Verbinde …');
   const fail = t => { if (N !== n) return; n.close(); waitUI(t, true); }, alive = () => N === n; let step = 'join', parts = [], total = 0, game = null, li = 0, resync = 0;
   try {
-    const k = await newKeys(), pub = await pubOf(k); if (!alive()) return; const m = n.mail = new Mail(topic(pin, id), mail), t0 = performance.now(); let taken = false;
+    const k = await newKeys(), pub = await pubOf(k); if (!alive()) return; const m = n.mail = new Mail(topic(pin, box), mail), t0 = performance.now(); let taken = false;
     async function mail(b) {
       if (!alive()) return; if (b[0] === 0xE1) return n.line?.take(b); const o = parse(b); if (!o || step !== 'join' || taken) return;
       if (o.t === 'busy') return fail('Hier spielt schon jemand mit.'); if (o.t === 'old') return fail('Die beiden Handys haben verschiedene Versionen. Auf beiden die App ganz schließen und neu öffnen.');
       if (o.t === 'ok' && o.to === pub) { taken = true; const s = await secret(k, o.pub); n.line = new Line(m, topic(pin, 'h'), s, true, fromHost); step = 'hey'; waitUI('Verbunden …'); }
     }
-    const say = { join: () => { if (performance.now() - t0 > 15000) return fail(m.up ? 'PIN nicht gefunden. Ist das Fenster mit der PIN auf Handy 1 noch offen?' : 'Keine Verbindung. Internet auf diesem Handy prüfen.'); m.send(topic(pin, 'h'), plain({ t: 'join', id, pub, v: VER })); }, hey: () => n.line.send({ t: 'hey' }), loaded: () => n.line.send({ t: 'loaded' }), parts: ask, ready: () => { n.line.send({ t: 'ready', ep: n.ep }); if (n.ep > 1) n.line.send({ t: 'log', i: li, cur: n.turn }); } };
+    const say = { join: () => { if (performance.now() - t0 > 15000) return fail(m.up ? 'PIN nicht gefunden. Ist das Fenster mit der PIN auf Handy 1 noch offen?' : 'Keine Verbindung. Internet auf diesem Handy prüfen.'); m.send(topic(pin, 'h'), plain({ t: 'join', id, box, pub, v: VER })); }, hey: () => n.line.send({ t: 'hey' }), loaded: () => n.line.send({ t: 'loaded' }), parts: ask, ready: () => { n.line.send({ t: 'ready', ep: n.ep }); if (n.ep > 1) n.line.send({ t: 'log', i: li, cur: n.turn }); } };
     let beat = 0; n.stops.push(every(200, () => { if (!alive()) return; beat++; if (step === 'live') { if (n.rf >= INF || n.upto < n.rf) n.line.send({ t: 'log', i: li, cur: n.turn }); if (n.stall && performance.now() - n.line.heard > 45000) fail('Handy 1 ist nicht mehr da.'); return; } if (beat % 4 === 1) say[step]?.(); }));
     m.onup = () => { if (step === 'join') say.join(); };
   } catch (e) { return fail('Dieser Browser kann das nicht: ' + e.message); }
