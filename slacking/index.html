@@ -45,7 +45,7 @@ body{margin:0;min-height:100dvh}
   async function unlock(raw, fresh) {   // falscher Schluessel: AES-GCM lehnt ab
     const d = new Uint8Array(await bin), k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']), z = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12) }, k, d.slice(12));
     const a = JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('gzip')))); if (fresh) await kv('readwrite', s => s.put(raw, 'zugang')).catch(() => {});
-    window.ELLI_KEY = b64(raw); window.ELLI_GAMES = a.games; window.ELLI_NEW = fresh;
+    window.ELLI_KEY = b64(raw); window.ELLI_GAMES = a.games; window.ELLI_PATCHES = a.patches; window.ELLI_NEW = fresh;
     const st = document.createElement('style'); st.textContent = a.css; const L = $('lock'), shown = !L.hidden; L.remove(); $('lockcss').remove(); document.head.append(st); document.title = a.title; document.body.innerHTML = a.html;
     if (shown) { document.body.append(L); L.style.cssText = 'position:fixed;inset:0;z-index:99;pointer-events:none;background:#1c1038;transition:opacity .5s'; L.textContent = ''; requestAnimationFrame(() => requestAnimationFrame(() => L.style.opacity = 0)); setTimeout(() => L.remove(), 600); }
     for (const c of a.js) { const s = document.createElement('script'); s.textContent = c; document.body.append(s); }
