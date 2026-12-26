@@ -61,7 +61,7 @@ window.SYNC = {
     window.RufflePlayer = { config: { publicPath: 'ruffle/', autoplay: 'on', unmuteOverlay: 'hidden', letterbox: 'off', splashScreen: false, contextMenu: 'off', allowScriptAccess: false, allowNetworking: 'internal', openUrlMode: 'deny', scale: 'showAll', quality: 'medium', forceScale: true, polyfills: false, warnOnUnsupportedContent: false, ...(o.fr ? { frameRate: o.fr } : {}) } };
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ruffle/ruffle.js'; s.onload = ok; s.onerror = () => no(new Error('Player lädt nicht')); document.head.append(s); });
     P = window.RufflePlayer.newest().createPlayer(); P.style.cssText = 'width:100vw;height:100vh'; document.body.append(P);
-    await P.ruffle().load({ data: o.data, swfFileName: o.name });
+    await P.ruffle().load({ data: o.data, swfFileName: o.name, ...(o.par ? { parameters: o.par } : {}) });
     for (let i = 0; i < 200 && !(cv = P.shadowRoot?.querySelector('canvas')); i++) await new Promise(r => setTimeout(r, 25));
     if (!cv) throw new Error('Spiel startet nicht'); await new Promise(r => setTimeout(r, 150)); booted = true;
     cv.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true })); ptr('pointerenter', 0, 0, -1, 0);
