@@ -2,8 +2,7 @@
 <style>html,body{margin:0;overflow:hidden;background:#000}ruffle-player,ruffle-object{display:block;position:absolute;left:0;top:0;width:100vw;height:100vh}</style>
 <body><script>
 'use strict';
-/* Spielkern fuer zwei Handys. Beide rechnen dasselbe Spiel, deshalb darf hier nichts vom Geraet
-   abhaengen: Uhr, Zufall, Ton-Takt und Speicher kommen aus dieser Datei, Eingaben nur ueber tick(). */
+
 const STEP = 1000 / 60; let vt = 0, T0 = 0, TZ = 0, booted = false, drew = false;
 for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerenter', 'pointerleave', 'click', 'wheel', 'keydown', 'keyup', 'paste', 'focus', 'blur', 'focusin', 'focusout', 'visibilitychange', 'pagehide', 'pageshow', 'contextmenu'])
   addEventListener(t, e => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
@@ -23,7 +22,7 @@ const LSP = new Proxy(LS, {   // Ruffle greift ueber localStorage[name] zu
   deleteProperty: (o, k) => (o.removeItem(k), true), ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: (o, k) => store.has(k) ? { value: store.get(k), writable: true, enumerable: true, configurable: true } : undefined });
 Object.defineProperty(window, 'localStorage', { get: () => LSP, configurable: true });
 
-/* Ton: Ruffle mischt im Takt des Spiels, abgespielt wird ueber den echten Ausgang der Hauptseite */
+
 let spk = () => null, head = 0, mute = false; const nodes = [];
 class Ctx {
   constructor() { this.sampleRate = 44100; this.destination = {}; this.state = 'running'; }

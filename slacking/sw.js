@@ -1,11 +1,11 @@
-const C = 'elli-7', IMG = 'covers-1';
-const SHELL = ['./', 'style.css', 'app.js', 'coop.js', 'sync.html', 'qrcode.js', 'games.json', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const C = 'elli-8', IMG = 'covers-1';
+const SHELL = ['./', 'app.bin', 'sync.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => /^(slacking|elli)-/.test(n) && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => e.waitUntil(caches.open(C).then(async c => { for (const u of e.data) if (new URL(u).origin === location.origin && !(await c.match(u))) await c.add(u); })));
 async function picture(url) {   // Titelbilder: einmal laden, danach immer sofort vom Geraet
   const c = await caches.open(IMG), h = await c.match(url); if (h) return h;
-  const r = await fetch(url, { mode: 'cors', credentials: 'omit' }); if (r.ok) c.put(url, r.clone()).catch(() => {}); return r;
+  const r = await fetch(url, { mode: 'cors', credentials: 'omit' }); if (r.ok) { c.put(url, r.clone()).catch(() => {}); if (Math.random() < .02) c.keys().then(k => { for (const x of k.slice(0, Math.max(0, k.length - 900))) c.delete(x); }); } return r;
 }
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url), scope = new URL('./', location).pathname;
