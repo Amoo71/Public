@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Nachtschacht</title>
+<meta name="description" content="Horrorspiel im Aufzug. Allein oder zu zweit.">
+<meta name="claude:search" content="Nachtschacht ist ein deutsches Horrorspiel im Aufzug. Fünf Nächte, 25 Bewohner, die sich verwandeln können, 20 Flure, 10 Aufzüge, Items, Minigames und Jumpscares. Ähnlich wie andere Aufzug-Horrorspiele, bei denen man Doppelgänger erkennen muss.">
+<meta name="theme-color" content="#060707"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="schrift.css">
+<style>
+:root{--ink:#e9dfc2;--dim:#938c78;--red:#ce2614;--amber:#ffb13d;--u:1.4px;--steel:#1b1e1d}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;background:#060707;color-scheme:dark;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;font:600 15px/1.3 "Chakra Petch",system-ui,sans-serif;color:var(--ink);display:grid;place-items:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#stage{position:relative;overflow:hidden;background:#000}canvas{display:block}#c{width:100%;height:100%;image-rendering:pixelated}
+.hit{position:absolute;background:none;border:0;padding:0;touch-action:none;cursor:pointer;display:none;border-radius:12px}.play .hit{display:block}#pad{position:absolute;inset:0;right:21.5%;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;touch-action:pan-y;scrollbar-width:none}.screen::-webkit-scrollbar{display:none}
+.b{min-height:58px;border:0;border-radius:4px;background:var(--red);color:#fff3dc;font-weight:700;font-size:20px;letter-spacing:.04em;box-shadow:inset 0 1px #ff7a58,inset 0 -5px #7d1206,0 0 34px #ce261455}.b:active{transform:translateY(2px);box-shadow:inset 0 1px #ff7a58,inset 0 -2px #7d1206}
+.b.alt{background:var(--steel);color:var(--ink);font-size:16px;min-height:50px;box-shadow:inset 0 1px #454b48,inset 0 -4px #0c0e0d}
+.i{width:52px;height:52px;border:0;border-radius:4px;background:var(--steel);box-shadow:inset 0 1px #454b48,inset 0 -4px #0c0e0d;display:grid;place-items:center;flex:none}.i:active{transform:translateY(2px)}.i svg{width:25px;height:25px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.i[aria-pressed=false] svg{stroke:#5b584d}.i[aria-pressed=false]{background:#111312}
+.coins{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:18px;color:#ffd27a;font-variant-numeric:tabular-nums}.coins::before{content:"";width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7a6,#c8891f 60%,#6d4508);box-shadow:inset 0 0 0 2px #7d5312}
+#menu{justify-content:flex-end;gap:14px;background:linear-gradient(transparent 52%,#050606e8 80%)}#menu .coins{position:absolute;left:14px;top:calc(8px + env(safe-area-inset-top));background:#050606b0;padding:4px 10px 4px 8px;border-radius:20px}
+#mGo{font-size:27px;min-height:66px}.nights{display:flex;gap:8px}.nights button{flex:1;height:46px;border:0;border-radius:4px;background:var(--steel);font-weight:700;font-size:19px;box-shadow:inset 0 1px #454b48}.nights button:disabled{color:#4a4a43;background:#0e100f;box-shadow:none;cursor:default}.nights button[aria-pressed=true]{background:var(--amber);color:#1a1003;box-shadow:inset 0 1px #ffe1ac}
+.row{display:flex;gap:10px;justify-content:space-between}
+.top{display:flex;align-items:center;gap:14px;position:sticky;top:-20px;margin:-20px -20px 0;padding:14px 20px;background:#090b0a;z-index:2}.top h2{flex:1}h2{font:900 38px/1 "Big Shoulders Stencil",Impact,sans-serif;letter-spacing:.01em;color:var(--ink)}
+#load{justify-content:flex-end;background:#060707}.track{height:5px;background:#1c1f1e;border-radius:3px;overflow:hidden}#bar{height:100%;background:var(--red);transform:scaleX(0);transform-origin:left}
+#pause{background:#050606d9;justify-content:center}
+#end{background:#050606;justify-content:center;gap:18px}#eFace{width:min(62%,38vh);aspect-ratio:1;align-self:center;image-rendering:pixelated;border-radius:4px;box-shadow:0 0 90px #7d120699}#eTitle{font-size:56px;text-align:center;color:var(--red);text-wrap:balance}.stats{display:flex;justify-content:center;gap:34px;font-weight:700;font-size:26px;font-variant-numeric:tabular-nums}.stats span{display:flex;align-items:center;gap:9px}.stats svg{width:24px;height:24px;fill:currentColor}#eGot{color:var(--red)}#eGot.ok{color:#74e08a}#eCoin{color:#ffd27a}
+#shop,#files,#duo{background:#090b0a}#sList{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}.lift{display:grid;gap:3px;padding:6px 6px 9px;border:0;border-radius:4px;background:#141716;justify-items:center;font-size:13px}.lift canvas{width:100%;aspect-ratio:106/190;border-radius:2px;margin-bottom:4px}.lift.on{box-shadow:0 0 0 2px var(--amber)}.lift b,.up>b{font-size:16px;color:var(--amber)}.cost{color:#ffd27a!important}.cost.no{color:#7c6a48!important}
+#sUp{display:grid;gap:8px}.up{display:flex;align-items:center;gap:12px;border:0;border-radius:4px;background:#141716;min-height:60px;padding:8px 14px;text-align:left}.up span{flex:1}.up span b{display:block;font-size:17px}.up i{font-style:normal;color:var(--dim);font-size:13px}.up em{display:flex;gap:4px}.up u{width:9px;height:18px;background:#2a2e2c;border-radius:1px}.up u.on{background:var(--amber)}.up>b{min-width:46px;text-align:right}
+#fSum{font-size:17px;color:var(--amber);font-variant-numeric:tabular-nums}#fList{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}figure{background:radial-gradient(circle at 50% 45%,#2c302d,#0e100f 75%);border-radius:4px;text-align:center;font-size:12px;padding-bottom:8px}figure canvas{width:100%;aspect-ratio:150/230}
+#duo{align-items:stretch}.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px}#dPin{font:900 74px/1 "Big Shoulders Stencil",Impact,sans-serif;text-align:center;letter-spacing:.12em;text-indent:.12em;color:var(--amber)}#dMsg{text-align:center;color:var(--dim);min-height:1.3em}#dMsg a{color:var(--amber)}#dIn{width:100%;min-width:0;height:86px;border:0;border-radius:4px;background:#050606;box-shadow:inset 0 0 0 2px #2f3432;color:var(--ink);font:900 56px/1 "Big Shoulders Stencil",Impact,sans-serif;text-align:center;letter-spacing:.2em;text-indent:.2em;user-select:text;-webkit-user-select:text;touch-action:auto}#dIn::placeholder{color:#2f3432}.doors{display:flex;justify-content:center;gap:5px;height:96px}.doors i{width:44px;background:#1b1e1d;border-radius:2px;box-shadow:inset 0 0 0 2px #2f3432;transition:background .2s}.doors i.on{background:var(--amber)}.or{height:1px;background:#242827;margin:6px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main id="stage">
+  <canvas id="c" role="img" aria-label="Blick aus dem Aufzug in den Flur"></canvas>
+  <div id="pad" hidden></div>
+  <button class="hit" id="bClose" aria-label="Tür schließen"></button><button class="hit" id="bI0" aria-label="Gegenstand 1"></button><button class="hit" id="bI1" aria-label="Gegenstand 2"></button><button class="hit" id="bI2" aria-label="Gegenstand 3"></button><button class="hit" id="bPause" aria-label="Pause"></button>
+  <section class="screen" id="menu" hidden>
+    <span class="coins">0</span>
+    <button class="b" id="mGo">START</button>
+    <div class="nights" id="mNights" aria-label="Nacht wählen"></div>
+    <div class="row">
+      <button class="i" id="mDuo" aria-label="Zu zweit spielen"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.7"/><path d="M2 20c0-4 2.5-6.5 6-6.5s6 2.500 6 6.500M15.500 14.200c3.500-.6 6.500 1.300 6.500 5.300"/></svg></button>
+      <button class="i" id="mShop" aria-label="Werkstatt"><svg viewBox="0 0 24 24"><path d="M4 9h16l-1 11H5zM8 9V7a4 4 0 0 1 8 0v2"/></svg></button>
+      <button class="i" id="mFiles" aria-label="Wesen"><svg viewBox="0 0 24 24"><path d="M2 12s4-6.500 10-6.500S22 12 22 12s-4 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/></svg></button>
+      <button class="i snd" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+      <button class="i calm" aria-label="Blitze und Wackeln"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg></button>
+    </div>
+  </section>
+  <section class="screen" id="load" hidden><div class="track"><div id="bar"></div></div></section>
+  <section class="screen" id="pause" hidden><button class="b" id="uGo">WEITER</button><div class="row" style="justify-content:center"><button class="i snd" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500zM16.500 9a4.500 4.500 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button><button class="i calm" aria-label="Blitze und Wackeln"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg></button></div><button class="b alt" id="uMenu">MENÜ</button></section>
+  <section class="screen" id="end" hidden><canvas id="eFace" width="270" height="270"></canvas><h2 id="eTitle"></h2><div class="stats"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 22c0-6 4-9 9-9s9 3 9 9z"/></svg><b id="eGot"></b></span><span class="coins fix" style="font-size:26px"><b id="eCoin"></b></span></div><button class="b" id="eGo"></button><button class="b alt" id="eMenu">MENÜ</button></section>
+  <section class="screen" id="shop" hidden><div class="top"><button class="i back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><h2>WERKSTATT</h2><span class="coins">0</span></div><div id="sList"></div><div id="sUp"></div></section>
+  <section class="screen" id="files" hidden><div class="top"><button class="i back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><h2>WESEN</h2><span id="fSum"></span></div><div id="fList"></div></section>
+  <section class="screen" id="duo" hidden><div class="top"><button class="i back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><h2>ZU ZWEIT</h2></div>
+    <div class="mid"><div class="doors" aria-hidden="true"><i id="dL"></i><i id="dR"></i></div><p id="dMsg" role="status"></p>
+      <div id="dStart" class="mid" style="flex:none"><button class="b" id="dMake">RAUM ERSTELLEN</button><div class="or"></div><input id="dIn" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="PIN" aria-label="PIN eingeben" autocomplete="off"><button class="b alt" id="dJoin">BEITRETEN</button></div>
+      <div id="dRoom" class="mid" style="flex:none" hidden><div id="dPin"></div><div class="nights" id="dNights"></div><button class="b" id="dGo" disabled>START</button></div>
+    </div></section>
+</main>
+<script src="data.js"></script><script src="audio.js"></script><script src="net.js"></script><script src="engine.js"></script><script src="minigames.js"></script>
+</body></html>
