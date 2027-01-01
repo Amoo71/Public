@@ -75,7 +75,7 @@ window.Net = (() => {
     }
   }
   /* ---- Schnappschuss ---- */
-  const K = ['rp', 'hall', 'hallB', 'mid', 'num', 'show', 'got', 'need', 'inv', 'seals', 'torch', 'salt', 'slow', 'mirror', 'oil', 'radio', 'opening', 'closable', 'pry', 'stopNo', 'dmg', 'red', 'saved', 'odd', 'ban', 'exit', 'guest'], A = ['u', 'id', 'k', 't', 'x0', 'v', 'set', 'form', 'evil', 'via', 'halt', 'still', 'mo', 'moT', 'lunge', 'out', 'q', 'dw', 'in', 'gone', 'back', 'salted', 'shk', 'age', 'a', 'starr', 'o', 'sd', 'bh', 'wt', 'tn', 'look', 'pass', 'flee', 'bt', 'bs', 'tilt', 'zag', 'zt', 'tw', 'sc', 'cv', 'cs', 'sq', 'ex', 'x0', 'lw', 'nett'];
+  const K = ['rp', 'hall', 'hallB', 'mid', 'num', 'show', 'got', 'need', 'inv', 'seals', 'torch', 'salt', 'slow', 'mirror', 'oil', 'radio', 'opening', 'closable', 'pry', 'stopNo', 'dmg', 'red', 'saved', 'odd', 'ban', 'exit', 'guest'], A = ['u', 'id', 'k', 't', 'x0', 'v', 'set', 'form', 'evil', 'via', 'halt', 'still', 'mo', 'moT', 'lunge', 'out', 'q', 'dw', 'in', 'gone', 'back', 'salted', 'shk', 'age', 'a', 'starr', 'o', 'sd', 'bh', 'wt', 'tn', 'look', 'pass', 'flee', 'bt', 'bs', 'tilt', 'zag', 'zt', 'tw', 'sc', 'cv', 'cs', 'sq', 'ex', 'x0', 'lw', 'nett', 'rache'];
   const rnd = v => typeof v == 'number' ? Math.round(v * 1000) / 1000 : v;
   function pack() { const s = S(), o = { t: 's', i: ++seq, m: s.mode, T: rnd(s.t), cl: s.cl, cr: s.cr, gl: rnd(s.gl), gr: rnd(s.gr), rv: rnd(rpv), D: s.doorways.map(w => [w.i, w.q, rnd(w.p), w.u]) }; for (const k of K) o[k] = rnd(s[k]); o.ac = s.actors.filter(a => !a.gone).map(a => { const b = { d: rnd(a.d), x: rnd(a.x), ph: rnd(a.ph) }; for (const k of A) if (a[k] !== undefined && a[k] !== null && a[k] !== false) b[k] = rnd(a[k]); return b; }); return o; }
   function snap(m) {

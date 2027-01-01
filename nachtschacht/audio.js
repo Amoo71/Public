@@ -70,6 +70,7 @@ window.Snd = (() => {
     rush() { const t = T(); noise(t, { f: 300, f2: 1100, v: .20, a: .16, d: .3, q: .9, w: .6 }); },
     cough() { const t = T(), f = 130 + R() * 90; for (const k of [0, .24, .62]) { noise(t + k, { f: 1100, f2: 500, v: .5, d: .11, q: 1.2, w: .7 }); tone(t + k, { type: 'sawtooth', f, f2: f * .7, v: .10, d: .09, lp: 900, w: .5 }); } },
     street() { const t = T(); noise(t, { f: 420, f2: 300, v: .16, a: 1.4, d: 7, q: .5 }); for (let i = 0; i < 7; i++) tone(t + 1 + R() * 6, { f: 2600 + R() * 1500, f2: 3300 + R() * 900, v: .018, a: .02, d: .09, w: .8, p: R() * 1.6 - .8 }); },
+    sensor() { const t = T(); for (const k of [0, .16]) tone(t + k, { type: 'square', f: 940, v: .035, d: .09, lp: 2600, w: .3 }); noise(t, { f: 420, v: .2, d: .12, type: 'lowpass' }); },
     doorHit() { const t = T(); noise(t, { f: 150, v: .7, d: .16, type: 'lowpass', w: .7 }); noise(t, { f: 2400, v: .06, d: .06, w: .5 }); tone(t, { f: 80, f2: 42, v: .34, d: .18 }); }
   });
   F.doorClose = () => { const t = T(); noise(t, { f: 1100, f2: 300, v: .25, a: .02, d: .26, w: .2 }); };

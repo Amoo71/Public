@@ -75,6 +75,7 @@ window.DATA = {
   },
   /* Woran man es haette sehen koennen (Todesbildschirm) */
   spur: {spinne:'Aus dem Rücken ragten Beine.', katze:'Unter der Mütze waren keine Ohren. Darüber schon.', vielhand:'Zwei Arme. Und dann noch zwei.', egel:'Der Mund war rund. Und voller Zähne.', maul:'Der Mantel hatte Zähne.', krake:'Eine Hand hatte keine Finger. Nur Saugnäpfe.', fernseher:'Auf dem Kopf suchte etwas Empfang.', huf:'Keine Schuhe. Hufe.', augen:'Die Wangen haben geblinzelt.', motte:'Der Mantel hatte Flügel.', marionette:'Jemand hielt die Fäden.', wurzel:'Aus dem Kopf wuchsen Zweige.', knochen:'Die Finger waren blanke Knochen.', schlange:'Die Zunge reichte bis zum Bauch.', kopf:'Auf der Schulter saß noch ein Gesicht.', kriecher:'Es lief auf den Händen.', langer:'Kein Mensch ist so groß.', nasse:'Sie kam von der Decke.', vieler:'Es waren mehrere.'},
+  doppelt: 'Der war doch schon im Aufzug.', rache: 'Du hast ihn oben stehen lassen.',
   /* Wer wird was. Das Vorzeichen am Menschen passt zum Wesen. */
   morph: {irma:'spinne',klara:'spinne',kessler:'katze',bogdan:'vielhand',rosa:'egel',ruben:'maul',albert:'maul',ayla:'krake',carla:'fernseher',pohl:'huf',emil:'huf',gerda:'augen',tomasz:'augen',nadia:'motte',vera:'motte',sofia:'marionette',osman:'marionette',dieter:'wurzel',jonas:'wurzel',wendt:'knochen',hilde:'knochen',lena:'schlange',ivan:'schlange',mirko:'kopf',mai:'kopf'},
 
