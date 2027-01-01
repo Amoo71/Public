@@ -18,7 +18,7 @@
   /* ---------- Bilder: Pakete laden, entpacken, Altes wieder freigeben ---------- */
   const IMG = new Map(), PACK = {}, CH = new Set(Object.keys(D.residents).concat(Object.keys(D.entities)));
   const packOf = s => s[0] == 'w' && s[1] == '_' ? 'seite' : s[0] == 'k' && s[1] == '_' ? 'klein' : /^[cvk]_/.test(s) ? (D.entities[s.slice(2)] ? 'wesen' : 'figuren') : s[0] == 'f' && s[1] == '_' ? 'gesichter' : /^h\d/.test(s) ? 'flure' : /^[dplsu][1-9]/.test(s) ? 'aufzuege' : 'basis';
-  const pack = n => PACK[n] || (PACK[n] = new Promise((ok, no) => { const go = t => { const e = document.createElement('script'); e.src = 'bilder-' + n + '.js?v=1.7.6'; e.onload = ok; e.onerror = () => { e.remove(); t ? setTimeout(() => go(t - 1), 700) : (PACK[n] = null, no(new Error(n))); }; document.head.append(e); }; go(3); }));
+  const pack = n => PACK[n] || (PACK[n] = new Promise((ok, no) => { const go = t => { const e = document.createElement('script'); e.src = 'bilder-' + n + '.js?v=1.8'; e.onload = ok; e.onerror = () => { e.remove(); t ? setTimeout(() => go(t - 1), 700) : (PACK[n] = null, no(new Error(n))); }; document.head.append(e); }; go(3); }));
   function load(s) { let o = IMG.get(s); if (o) { o.u = clock; return o.p; } const im = new Image(); o = { im, ok: false, u: clock }; IMG.set(s, o); o.p = pack(packOf(s)).then(() => new Promise(r => { const d = (window.BILDER || {})[s]; if (!d) return r(o); im.onload = () => { im.q = (window.BREITE || {})[s] ? im.naturalWidth / window.BREITE[s] : 1; (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(() => { o.ok = true; r(o); }); }; im.onerror = () => r(o); im.src = d; })).catch(() => { IMG.delete(s); return o; }); return o.p; }
   const I = s => { const o = IMG.get(s); if (!o) { load(s); return null; } o.u = clock; return o.ok ? o.im : null; };
   const loadAll = (l, cb) => { l = [...new Set(l)]; let n = 0; return Promise.all(l.map(s => load(s).then(() => cb && cb(++n / l.length)))); };
@@ -26,7 +26,7 @@
   const UIB = ['heads', 'u_m0', 'u_m1', 'hand', 'shaft', 'i_coin', ...Object.keys(D.items).map(i => 'i_' + i)], skinImgs = n => ['d' + n, 'p' + n, 'l' + n, 's' + n, ...['disp', 'count', 'slot', 'c0', 'c1', 'c2', 'dial', 'jamb'].map(k => 'u' + n + '_' + k)], U = k => I('u' + S.lift + '_' + k);
 
   /* ---------- Speicher ---------- */
-  const save = { vol: 8, vib: true, minis: true, diff: 1, night: 0, coins: 0, seen: {}, seals: 1, calm: false, mute: false, tut: {}, ts: 0, endless: 0, lift: 0, own: [0], up: {}, v: 2 };
+  const save = { mem: { n: 0, d: 3 }, vol: 8, vib: true, minis: true, diff: 1, night: 0, coins: 0, seen: {}, seals: 1, calm: false, mute: false, tut: {}, ts: 0, endless: 0, lift: 0, own: [0], up: {}, v: 2 };
   let first = true; try { const o = JSON.parse(localStorage.getItem('nachtschacht2') || 'null') || (() => { const a = JSON.parse(localStorage.getItem('nachtschacht1') || 'null'); return a ? { night: a.night, calm: a.calm } : {}; })(); for (const k in save) if (typeof o[k] === typeof save[k]) save[k] = o[k]; first = !o.ts; if (!Array.isArray(save.own)) save.own = [0]; } catch (e) { }
   const store = () => { save.ts = Date.now(); if (window.Konto) Konto.push(); try { localStorage.setItem('nachtschacht2', JSON.stringify(save)); } catch (e) { } };
   const see = (id, k = 'n') => { const o = save.seen[id] = save.seen[id] || {}; if (!o[k]) { o[k] = 1; store(); } };
@@ -61,7 +61,8 @@
   });
   let shards = []; const spark = (x, y) => shards.push({ x, y, vx: rf(-140, 140), vy: rf(-170, 40), fire: 1, a: rf(.2, .6) });
   const later = []; const after = (t, f) => later.push({ at: clock + t, f });
-  function fx(n, ...a) { FX[n](...a); if (S.coop && S.coop.host) Net.send({ t: 'fx', n, a }); }
+  const REIZ = { blink: 'licht', red: 'alarm', glass: 'knall' };
+  function fx(n, ...a) { if (REIZ[n] && S.mode == 'stop' && (n != 'red' || a[0]) && window.Geist) Geist.reiz(REIZ[n]); if (n == 'snd' && a[0] == 'slam' && S.mode == 'stop') Geist.reiz('knall'); FX[n](...a); if (S.coop && S.coop.host) Net.send({ t: 'fx', n, a }); }
 
   /* ---------- Layout ---------- */
   const safe = () => { const e = document.createElement('div'); e.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)'; document.body.append(e); const c = getComputedStyle(e), q = [parseFloat(c.paddingTop) || 0, parseFloat(c.paddingBottom) || 0]; e.remove(); return q; }, solo = () => navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
@@ -117,21 +118,23 @@
   /* Drehbuch abspielen. Liefert true, solange es die Bewegung uebernimmt */
   function script(a, dt, auth) {
     if (!auth) { if (a.cv) { a.d -= a.cv * dt; walk(a, dt, Math.abs(a.cv)); } if (a.cs) a.x += a.cs * dt; return true; }
-    const L = D.scripts[a.sc].s; if (a.si < 0 || (a.sr -= dt) <= 0) {
-      const p = L[a.si]; if (p && ['zitter', 'neig', 'torkel', 'hock'].includes(p[0])) { a.tilt = 0; a.sq = 0; a.shk = 0; } a.si++; if (a.si >= L.length) { a.sc = null; a.cv = a.cs = 0; a.still = false; a.o = 0; return false; }
-      const [w, t, v] = L[a.si]; a.sr = (t || .4) * rf(.8, 1.25); a.sT = a.sr; a.sv = (v || 0) * rf(.92, 1.1); a.sx0 = a.x; if (w == 'her') { a.sr = a.sT = .34; } if (w == 'seit') a.sd = -a.sd; if (w == 'sprung') { fx('blink', a.sr + .12); fx('snd', 'zap'); a.jp = false; } if (w == 'flitz') { a.fx = (a.x > 0 ? -1 : 1) * rf(.45, .7); fx('snd', 'rush'); } if (w == 'lach') fx('snd', 'laugh'); if (w == 'huste') fx('snd', 'cough'); if (w == 'sprint' && a.d > 3) fx('snd', 'rush'); if (w == 'zitter') fx('snd', 'crackle'); if (w == 'hock') fx('snd', 'thud');
+    const L = a.sl || (D.scripts[a.sc] || { s: [] }).s; if (a.si < 0 || (a.sr -= dt) <= 0) {
+      const p = L[a.si]; if (p && ['zitter', 'neig', 'torkel', 'hock', 'nick', 'horch', 'klopf', 'starr', 'an_der_wand', 'gezerrt'].includes(p[0])) { a.tilt = 0; a.sq = 0; a.shk = 0; } a.si++; if (a.si >= L.length) { a.sc = a.sl = null; a.cv = a.cs = 0; a.still = false; a.o = 0; return false; }
+      const [w, t, v] = L[a.si]; a.sr = (t || .4) * rf(.8, 1.25); a.sT = a.sr; a.sv = (v || 0) * rf(.92, 1.1); a.sx0 = a.x; if (w == 'her') { a.sr = a.sT = .34; } if (w == 'seit') a.sd = -a.sd; if (w == 'sprung') { fx('blink', a.sr + .12); fx('snd', 'zap'); a.jp = false; } if (w == 'zurwand') a.fx = a.wx || .84; if (w == 'klopf') fx('snd', 'knock', 4); if (w == 'flitz') { a.fx = (a.x > 0 ? -1 : 1) * rf(.45, .7); fx('snd', 'rush'); } if (w == 'lach') fx('snd', 'laugh'); if (w == 'huste') fx('snd', 'cough'); if (w == 'sprint' && a.d > 3) fx('snd', 'rush'); if (w == 'zitter') fx('snd', 'crackle'); if (w == 'hock') fx('snd', 'thud');
     }
     const [w] = L[a.si], q = 1 - a.sr / a.sT; a.cv = a.cs = 0; a.still = false; let v = 0;
-    if (w == 'geh' || w == 'sprint' || w == 'schleich') { a.o = 0; v = a.sv; a.v = v; if (a.si == L.length - 1) { a.sc = null; a.cv = 0; return false; } }
+    if (w == 'geh' || w == 'sprint' || w == 'schleich') { a.o = 0; v = a.sv; a.v = v; if (a.si == L.length - 1) { a.sc = a.sl = null; a.cv = 0; return false; } }
     else if (w == 'weg') { a.o = 2; v = -a.sv; if (a.d > 11) v = 0; } else if (w == 'rueckwaerts') { a.o = 2; v = a.sv; } else if (w == 'um' || w == 'steh_um') { a.still = true; a.o = q < .12 && a.o != 2 ? 1 : 2; } else if (w == 'her') { a.still = true; a.o = q < .6 ? 1 : 0; }
+    else if (w == 'gezerrt') { a.o = 0; v = -a.sv; a.still = true; a.tilt = Math.sin(a.sr * 40) * .12; a.sq = .12; if (a.d > 12.3) { a.gone = true; return true; } } else if (w == 'rueckzug') { a.o = 0; v = a.d > 11 ? 0 : -a.sv; } else if (w == 'zurwand') { a.o = 0; a.cs = (a.fx - a.sx0) / a.sT; a.x = a.sx0 + (a.fx - a.sx0) * q; a.x0 = a.fx; }
+    else if (w == 'an_der_wand') { a.still = true; a.o = 0; a.tilt = (a.x > 0 ? -1 : 1) * .03; if (a.sr < a.sT - .6 && !S.actors.some(b => b.evil && !b.gone && !b.in && b.d < a.d + 1.5)) a.sr = 0; } else if (w == 'nick') { a.still = true; a.o = 0; a.sq = Math.sin(q * 9.4) * .018; a.tilt = Math.sin(q * 3.14) * .05; } else if (w == 'horch') { a.still = true; a.o = 0; a.tilt = (a.x > 0 ? 1 : -1) * .14 * Math.min(1, q * 4); } else if (w == 'klopf') { a.still = true; a.o = 0; a.tilt = Math.abs(Math.sin(a.sr * 11)) * .05; if (Math.floor(a.sr / 1.1) != Math.floor((a.sr + dt) / 1.1)) fx('snd', 'knock', 3); } else if (w == 'starr') { a.still = true; a.o = 0; a.tilt = Math.sin(a.sr * 70) * .012; } else if (w == 'hin') { a.still = true; a.o = 1; a.x += (a.sd * .6 - a.x) * dt * 2; }
     else if (w == 'seit') { a.still = true; a.o = 1; } else if (w == 'neig') { a.still = true; a.o = 0; a.tilt = a.sd * .16 * q; } else if (w == 'zitter') { a.still = true; a.tilt = Math.sin(a.sr * 95) * .10; }
     else if (w == 'torkel') { a.o = 0; v = a.sv; a.cs = Math.cos(a.sr * 3.1) * .55; a.x = cl(a.x + a.cs * dt, -.7, .7); a.tilt = Math.sin(a.sr * 3.1) * .09; } else if (w == 'flitz') { a.still = false; a.o = 1; a.sd = Math.sign(a.fx - a.sx0) || 1; a.cs = (a.fx - a.sx0) / a.sT; a.x = a.sx0 + (a.fx - a.sx0) * q; a.fr = ri(0, 2); }
     else if (w == 'sprung') { a.still = true; a.o = 0; if (!a.jp && q > .45) { a.jp = true; a.d = Math.max(3, a.d - a.sv); } } else if (w == 'hock' || w == 'huste') { a.still = true; a.o = 0; a.sq = Math.sin(Math.min(1, q * 1.15) * Math.PI) * (w == 'hock' ? .30 : .07); if (w == 'huste') a.tilt = Math.sin(a.sr * 15) * .03; } else { a.still = true; }
-    if (v) { a.cv = v; a.d -= v * dt; walk(a, dt, Math.abs(v)); } if (a.evil && a.d < N.shift + .2 && a.o == 2 && a.k != 'subtil') { a.sc = null; a.cv = 0; begin(a); } if (a.evil && ((a.k == 'frueh' && a.d < N.reveal - .5) || (a.k == 'wechsel' && a.d < N.shift) || a.d < 2.75)) { a.sc = null; a.cv = 0; a.still = false; a.o = 0; begin(a); }
+    if (v) { a.cv = v; a.d -= v * dt; walk(a, dt, Math.abs(v)); } if (a.evil && a.set != 'e' && S.mode == 'stop' && a.d < N.shift + .2 && a.o == 2 && a.k != 'subtil') { a.sc = null; a.cv = 0; begin(a); } if (a.evil && a.set != 'e' && ((a.k == 'frueh' && a.d < N.reveal - .5) || (a.k == 'wechsel' && a.d < N.shift) || a.d < 2.75)) { a.sc = null; a.cv = 0; a.still = false; a.o = 0; begin(a); }
     return true;
   }
   function begin(a) {
-    a.o = 0; a.bh = null; a.sc = null; a.cv = a.cs = 0; a.tilt = a.sq = 0; a.tn = a.look = 0; for (const b of S.actors) if (!b.evil && !b.in && !b.gone && !b.pass && b.age >= 0 && b.out >= 1) { b.bh = null; b.sc = null; b.cv = b.cs = 0; b.tilt = b.sq = 0; b.tn = b.look = b.lk = 0; b.halt = null; b.still = false; if (b.d < a.d + .6 || !window.RUECK) { b.o = 0; b.v = Math.max(b.v, 2.9); } else b.flee = 1; b.panic || fx('snd', 'gasp'); b.panic = 1; } a.mo = N.twitch; a.moT = N.twitch; a.lunge = true; fx('snd', 'morph'); fx('blink', .4); fx('buzz', 70); fx('shake', 4); }
+    a.o = 0; a.bh = null; a.sc = null; a.cv = a.cs = 0; a.tilt = a.sq = 0; a.tn = a.look = 0; a.tk = null; a.sl = null; if (host()) Geist.reiz('monster', a); a.mo = N.twitch; a.moT = N.twitch; a.lunge = true; fx('snd', 'morph'); fx('blink', .4); fx('buzz', 70); fx('shake', 4); }
   /* Bewegung. Laeuft beim Gastgeber als Wahrheit und beim Mitspieler als Vorhersage */
   function step(a, dt, auth) {
     if (a.gone || S.t < a.t) return; if (a.age < 0) { a.age = 0; a.neu = 1; if (a.out < 1) Snd.creak(); } dt *= rate(a); a.age += dt; a.pp += ((a.near ? 1 : 0) - a.pp) * .1;
@@ -140,6 +143,7 @@
     if (a.ex) { if (a.turn && a.d > a.turn) { a.tt = (a.tt ?? 1.1) - dt; a.still = true; a.o = a.tt > .95 || a.tt < .15 ? 1 : 0; if (a.tt <= 0) { a.turn = 0; a.still = false; a.o = 2; } return; } a.o = 2; a.d += a.v * dt; a.x += (a.x0 * (a.d > 6 ? .6 : 1) - a.x) * Math.min(1, dt * 1.5); walk(a, dt, a.v); if (a.d > 13) a.gone = true; return; }
     if (a.pass) { a.o = 1; a.x += a.sd * a.v * dt; walk(a, dt, a.v * .82); if (Math.abs(a.x) > 1.3) a.gone = true; return; }
     if (a.flee) { a.o = 2; a.still = false; a.d += 2.9 * dt; walk(a, dt, 2.9); if (a.d > 12.5) a.gone = true; return; }
+    if (auth && S.mode == 'stop' && Geist.think(a, dt)) return;
     if (a.tn > 0) { a.tn -= dt; a.still = true; a.o = a.tn > .24 ? 2 : a.tn > 0 ? 1 : 0; if (a.tn <= 0) { a.o = 0; a.still = false; a.bh = null; a.v = Math.max(a.v, 1.65); } return; }
     if (a.look > 0) { a.look -= dt; a.still = true; a.o = a.look > .15 ? 1 : 0; if (a.look <= 0) { a.still = false; a.o = 0; } return; }
     if (a.sc && script(a, dt, auth)) return;
@@ -161,7 +165,6 @@
     if (auth && a.dbl && a.d < 4.4) { a.dbl = 0; fx('snd', 'gasp'); fx('snd', 'whisper'); }
     if (auth && a.hum && a.d < 7) { a.hum = 0; fx('snd', a.evil ? 'humEvil' : 'hums'); }
     if (auth && a.lk && a.d < a.lk) { a.lk = 0; a.look = window.RUECK ? rf(.55, 1.1) : 0; a.sd = pick([-1, 1]); return; }
-    if (!a.evil && !a.ruf && !a.sc && (S.cl || S.cr) && a.d < 6 && a.d > 1.8 && S.mode == 'stop') { a.ruf = 1; a.v = Math.max(a.v, 3.1); if (auth) fx('snd', 'halt'); }
     let v = a.v * (S.red ? 1.12 : 1); if (a.set == 'e' && !a.lunge && a.via != 'decke') v *= Math.sin(a.age * 5) > .2 ? 1.5 : .55;
     a.d -= v * dt; a.x += (a.x0 * (a.d < 2.6 ? .6 : 1) - a.x) * Math.min(1, dt * 1.6); walk(a, dt, v); const P = PAT[a.form || a.id]; if (P) P(a, dt);
   }
@@ -369,7 +372,7 @@
     show('load'); if (co) Net.send({ t: 'night', i, e: !!endless, need: S.need, lift, im: [...new Set(P.slice(0, 3).flatMap(need))] });
     try { await loadAll([...UIB, ...skinImgs(lift), ...P.slice(0, 3).flatMap(need)], p => $('#bar').style.transform = `scaleX(${p})`); } catch (e) { }
     if (my !== run) return; if (co) { const ok = await Promise.race([Net.ready(), new Promise(r => setTimeout(r, 15000))]); if (my !== run) return; } hide(); S.mode = 'ride'; Snd.dread(.35 + NI * .12); fx('card', N.endless ? 'ENDLOS' : 'NACHT ' + (i + 1), N.endless ? 'REKORD ' + save.endless : S.need + ' MÜSSEN RUNTER', 2);
-    if (S.ban) wait(2.1).then(() => fx('poster', S.ban)).catch(() => { });
+    if (S.ban) wait(1.7).then(() => fx('poster', S.ban)).catch(() => { });
     try { await play(P, my); } catch (e) { if (!(e instanceof Halt)) { console.error(e); if (my === run) menu(); } }
   }
   const guts = q => q.who.filter(w => w.k == 'gut' && w.id !== S.ban).length;
@@ -382,7 +385,7 @@
   }
   async function play(P, my) {
     const len = P.length;
-    let f = 50; S.num = 50; S.show = '50'; const at = new Set(shuffle([...Array(Math.max(0, Math.min(P.length, 60) - 3)).keys()].map(x => x + 2)).slice(0, minisOn() ? N.minis : 0)), order = shuffle(Object.keys(MINI).filter(k => (MINI[k].min || 0) <= NI)); let mi = 0; lastPry = -9; await wait(1.2);
+    let f = 50; S.num = 50; S.show = '50'; const at = new Set(shuffle([...Array(Math.max(0, Math.min(P.length, 60) - 3)).keys()].map(x => x + 2)).slice(0, minisOn() ? N.minis : 0)), order = shuffle(Object.keys(MINI).filter(k => (MINI[k].min || 0) <= NI)); let mi = 0; lastPry = -9; await wait(S.ban ? 2.9 : 1.2);
     for (let i = 0; i < P.length; i++) {
       rescue(P, i, len); const s = P[i]; S.stopNo = i; if (!N.endless) { const q = i / P.length; Snd.dread(.35 + NI * .12 + q * .3); N.heat = q; } const to = N.endless ? 49 - i % 48 : Math.max(1, Math.min(f - 1, 50 - Math.round((i + 1) * 48 / P.length))); const pre = P.slice(i, i + 3).flatMap(need); prune(pre); loadAll(pre).catch(() => { }); if (S.coop) Net.send({ t: 'pre', im: [...new Set(pre)] }); twist(s); if (S.coop) Net.send({ t: 'pre', im: need(s) }); await Promise.race([loadAll(need(s)), wait(12)]); warm(need(s));
       const m = (N.endless && minisOn() && i && i % 7 == 0) || at.has(i) ? order[mi++ % order.length] : null; S.pre = null; await ride(N.endless && to > f ? 50 : f, to, s.hall, m, i, s); f = to; const r = await stop(s);
@@ -398,7 +401,7 @@
   function unmask() { if (!S.odd) return; const id = S.odd, f = D.morph[id]; S.odd = null; S.saved = S.saved.filter(q => q !== id); S.got--; fx('snd', 'morph'); fx('flash', .8); load('f_' + f).then(() => fx('face', f, .45, .5)); earn('knapp', CX, hy); S.coins += 4; fx('pop', 'RAUS', CX, hy - 20, led()); }
   async function oddStrikes() { const id = S.odd, f = D.morph[id] || 'vieler'; S.odd = null; await load('f_' + f); fx('cab', .05); await wait(.35); fx('face', f, .8, .9); S.saved = S.saved.filter(q => q !== id); const n = Math.min(S.got, 2); S.got -= n; await wait(.85); fx('cab', 1); fx('pop', '-' + n, CX, hy - 30, '#ff6a45'); await wait(.3); }
   async function ride(a, b, hall, m, i, s) {
-    S.mode = 'ride'; S.busy = null; S.actors = S.actors.filter(a => !a.gone); for (const a of S.actors) if (a.evil) { a.still = false; if (a.set != 'e' && a.mo <= 0 && a.out >= 1 && a.d < 7 && R() < .55) begin(a); } S.eyes = S.far = null; S.hallB = hall; S.pre = s ? prepare(s) : null; S.opening = false; S.cl = S.cr = false; S.gl = S.gr = 0; S.rp = .0001; fx('ride', 1); let ev = i && R() < N.scare ? weigh(EV) : null; S.mid = null; if (ev == 'vorbei' || (i && R() < .18)) { const id = anyForm(); await Promise.race([load('c_' + id), wait(.5)]); S.mid = { hall: S.hall == 3 ? 0 : S.hall, id }; if (ev == 'vorbei') ev = null; } const T = cl(1.9 + (a - b) * .1, 2.2, 3.1), t0 = clock; let p = 0, did = false;
+    S.mode = 'ride'; S.busy = null; if (host()) Geist.zu(); S.actors = S.actors.filter(a => !a.gone); for (const a of S.actors) if (a.evil) { a.still = false; if (a.set != 'e' && a.mo <= 0 && a.out >= 1 && a.d < 7 && R() < .55) begin(a); } S.eyes = S.far = null; S.hallB = hall; S.pre = s ? prepare(s) : null; S.opening = false; S.cl = S.cr = false; S.gl = S.gr = 0; S.rp = .0001; fx('ride', 1); let ev = i && R() < N.scare ? weigh(EV) : null; S.mid = null; if (ev == 'vorbei' || (i && R() < .18)) { const id = anyForm(); await Promise.race([load('c_' + id), wait(.5)]); S.mid = { hall: S.hall == 3 ? 0 : S.hall, id }; if (ev == 'vorbei') ev = null; } const T = cl(1.9 + (a - b) * .1, 2.2, 3.1), t0 = clock; let p = 0, did = false;
     while (p < 1) { const c0 = clock; await wait(STEP); p = Math.min(1, p + Math.min(.1, clock - c0) / T); S.rp = Math.max(.0001, p); const q = ease(p); S.num = a + (b - a) * q; const n = Math.round(S.num); S.show = n <= 0 ? 'EG' : String(n); if (!did && p > .42) { did = true; if (m) await stuck(m); else if (ev) await EV[ev].run(G); } }
     if (S.odd && S.saved.slice(-4).includes(S.odd) && ++S.oddT > 2) await oddStrikes(); else if (S.odd && !S.saved.slice(-4).includes(S.odd)) S.odd = null;
     S.hall = hall; S.rp = 0; S.mid = null; S.actors = []; S.doorways = []; S.num = b; S.cab = 1; fx('ride', 0);
@@ -406,7 +409,7 @@
   FX.ride = v => { Snd.ride(v); if (!v) Snd.stopBump(); };
   /* Besetzung des naechsten Halts. Wer sofort da ist, steht schon im Flur, wenn die Kabine ankommt */
   function prepare(s) {
-    const h = S.hall, d = S.doorways; S.hall = s.hall; S.doorways = []; const L = s.who.map(o => spawn(o, o.id)); S.preD = S.doorways; S.hall = h; S.doorways = d;
+    const h = S.hall, d = S.doorways; S.hall = s.hall; S.doorways = []; const L = Geist.start(s.who.map(o => spawn(o, o.id))); S.preD = S.doorways; S.hall = h; S.doorways = d;
     for (const a of L) if (a.t <= 0) { a.t = 0; a.age = 0; a.wait = 1; } else a.d = Math.max(a.d, 13);
     return L;
   }
@@ -416,12 +419,14 @@
   }
   async function stop(s) {
     S.hall = s.hall; S.t = 0; S.doorways = []; S.salt = S.mirror = 0; S.torch = S.torchNext ? 1 : 0; S.torchNext = 0; S.actors = S.pre || prepare(s); S.doorways = S.preD || S.doorways; S.pre = S.preD = null; for (const a of S.actors) a.wait = 0; S.cl = S.cr = false; S.lb = 0; S.jam = 0; S.jamOk = false; if (s.red || S.red) fx('red', s.red || 0); S.opening = true; S.mode = 'stop'; fx('snd', 'ding'); fx('snd', 'doorOpen'); let amb = rf(1, 4), lurk = rf(7, 9), res = null, grace = 0; const t0 = clock;
+    let zuVor = false;
     S.onStop = dt => {
+      { const z = S.cl || S.cr; if (z !== zuVor) { zuVor = z; Geist.reiz(z ? 'tuerzu' : 'tuerauf'); if (z) Geist.merken(); } }
       const gap = (S.gl + S.gr) / 2; S.closable = S.gl > .6 || S.gr > .6 ? true : S.closable && !(S.cl && S.cr); amb -= dt; if (amb < 0) { amb = rf(2.5, 6); AMB[weigh(AMB)].run(); }
       if (S.cl && S.cr && gap <= 0) { res = res || { closed: true }; return; }
       for (const a of S.actors) {
         if (a.gone || a.in || a.age < 0 || a.pass) continue; if (a.evil) { if (!a.warned && a.d < N.reveal && NI == 0 && S.night == 0 && save.night < 2) { a.warned = 1; S.hint = 3; } const lim = S.cl && S.cr && !(S.jam > 0) ? .70 : .22; if (a.d < 1.5) { if (gap > lim) { grace += dt; if (!S.coop || grace > S.coop.rtt / 2000 + .03) { res = res || { dead: a }; return; } } a.d = 1.5; if (gap <= lim) { a.d = 1.72; if (!a.hit) { a.hit = 1; fx('snd', 'slam', .8); fx('shake', 7); } } } }
-        else if (a.d < 1.55) { if (gap > .3 && a.id === S.ban) { a.in = true; a.bt = 0; a.bs = Math.sign(a.x) || 1; const n = Math.min(S.got, 2); S.got -= n; S.ban = null; fx('snd', 'board'); wait(1).then(() => { fx('cab', .04); return wait(.45); }).then(() => { fx('snd', 'scream', .7); fx('shake', 12); return wait(.5); }).then(() => { fx('cab', 1); fx('pop', '-' + n, CX, hy - 30, '#ff6a45'); }).catch(() => { }); } else if (gap > .3) { a.in = true; a.bt = 0; a.bs = Math.abs(a.x) > .08 ? Math.sign(a.x) : S.got % 2 ? 1 : -1; S.got++; if (NI > 0 && !S.odd && !D.residents[a.id].human && R() < .13) { S.odd = a.id; S.oddT = 0; } S.saved.push(a.id); fx('snd', 'board'); fx('see', a.id); earn('mensch', CX + rf(-20, 20), hy - 20); loot(a); } else a.d = Math.max(a.d, 1.75); }
+        else if (a.d < 1.55) { if (gap > .3 && a.id === S.ban) { a.in = true; a.bt = 0; a.bs = Math.sign(a.x) || 1; const n = Math.min(S.got, 2); S.got -= n; S.ban = null; fx('snd', 'board'); wait(1).then(() => { fx('cab', .04); return wait(.45); }).then(() => { fx('snd', 'scream', .7); fx('shake', 12); return wait(.5); }).then(() => { fx('cab', 1); fx('pop', '-' + n, CX, hy - 30, '#ff6a45'); }).catch(() => { }); } else if (gap > .3) { a.in = true; a.bt = 0; a.bs = Math.abs(a.x) > .08 ? Math.sign(a.x) : S.got % 2 ? 1 : -1; S.got++; if (NI > 0 && !S.odd && !D.residents[a.id].human && R() < .13) { S.odd = a.id; S.oddT = 0; } S.saved.push(a.id); fx('snd', 'board'); fx('see', a.id); earn('mensch', CX + rf(-20, 20), hy - 20); loot(a); } else { a.d = Math.max(a.d, 1.75); } }
       }
       if (S.actors.every(a => a.gone || a.in || a.pass)) { lurk -= dt; if (lurk < 0) { lurk = 1e9; const id = pick(['nasse', 'katze', 'spinne', 'kriecher']); load('c_' + id); load('f_' + id); const e = spawn({ k: id, t: S.t, v: N.rush, d: 9 }, id); S.actors.push(e); fx('snd', 'sting', .6); } }
     };
@@ -550,6 +555,6 @@
   async function files() { show('files'); const l = $('#fList'); l.innerHTML = ''; const F2 = [...FORMS]; let n = 0; for (const id of F2) { const s = (save.seen[id] || {}).e; if (s) n++; const d = document.createElement('figure'), c = mk(225, 345), x = sharp(c.getContext('2d')); x.scale(1.5, 1.5); d.append(c); const t = document.createElement('figcaption'); t.textContent = s ? D.entities[id].name : '???'; d.append(t); l.append(d); load('c_' + id).then(() => { const im = I('c_' + id); if (!im) return; x.drawImage(im, FW, 0, FW, FH, 0, 0, 150, 230); if (!s) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#121412'; x.fillRect(0, 0, 150, 230); } }); } $('#fSum').textContent = n + '/' + F2.length; }
   $('#mShop').onclick = () => { Snd.init(); Snd.click(); shop(); }; $('#mFiles').onclick = () => { Snd.init(); Snd.click(); files(); }; $('#mDuo').onclick = () => { Snd.init(); Snd.click(); Net.open(); }; document.querySelectorAll('.back').forEach(b => b.onclick = () => { Snd.click(); menu(); }); $('#eMenu').onclick = () => { Snd.click(); menu(); };
 
-  const G = window.NS = { rescue, breakin, leaveAll, unmask, tapGlass, get first() { return first; }, sharp, spawn, free, hitArm, smash, dent, pry, WIN, S, D, MINI, EV, AMB, PAT, FX, fx, startNight, menu, result, wait, close, item, give, load, loadAll, UIB, skinImgs, hide, show, setNight, fresh, runMini, nights, go, save, store, tick, draw, step, cl, get sel() { return sel; }, set sel(v) { sel = v; }, get run() { return run; }, bump() { return ++run; }, get mini() { return mini; }, get N() { return N; }, get NI() { return NI; }, speed: 1, shuffle, take, plan, img: I };
+  const G = window.NS = { begin, rescue, breakin, leaveAll, unmask, tapGlass, get first() { return first; }, sharp, spawn, free, hitArm, smash, dent, pry, WIN, S, D, MINI, EV, AMB, PAT, FX, fx, startNight, menu, result, wait, close, item, give, load, loadAll, UIB, skinImgs, hide, show, setNight, fresh, runMini, nights, go, save, store, tick, draw, step, cl, get sel() { return sel; }, set sel(v) { sel = v; }, get run() { return run; }, bump() { return ++run; }, get mini() { return mini; }, get N() { return N; }, get NI() { return NI; }, speed: 1, shuffle, take, plan, img: I };
   resize(); requestAnimationFrame(frame); addEventListener('error', e => console.warn('Fehler abgefangen', e.message)); addEventListener('pointerup', () => { const e = document.documentElement; if (!solo() && e.requestFullscreen && /Android/.test(navigator.userAgent) && !document.fullscreenElement) e.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); }); setTimeout(resize, 400); setTimeout(resize, 1500); addEventListener('load', () => { if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { }); Snd.preset(save.mute, save.vol / 10); document.fonts && Promise.all(['900 60px "Big Shoulders Stencil"', '600 12px "Chakra Petch"'].map(f => document.fonts.load(f).catch(() => { }))); menu(); });
 })();

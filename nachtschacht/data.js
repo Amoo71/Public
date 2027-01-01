@@ -47,6 +47,12 @@ window.DATA = {
     knochen:{name:'BEINHAUS', z:1.18, speed:2.3}, schlange:{name:'NATTER', z:1.16, speed:2.6}, kopf:{name:'KOPFBERG', z:1.05, speed:1.9},
     katze:{name:'WEISSE KATZE', z:1.2, speed:2.5}, egel:{name:'DER EGEL', z:1.1, speed:2.0}, fernseher:{name:'KANAL 0', z:1.22, speed:2.3}
   },
+  /* CHARAKTERZUEGE: tempo (Faktor), reakt (Sekunden bis zur Reaktion), mut, hoef(lichkeit), neu(gier), zaeh (0 bis 1) */
+  zuege: {
+    alt: {tempo:.72, reakt:.85, zaeh:.2, hoef:.5}, flink: {tempo:1.22, reakt:.25}, aengstlich: {mut:.15, reakt:.3, hoef:.1}, mutig: {mut:.9, zaeh:.8}, hoeflich: {hoef:.85}, neugierig: {neu:.9}, muede: {tempo:.85, reakt:.8},
+    stur: {hoef:0, mut:.65, neu:0}, kraeftig: {zaeh:.95, mut:.7}, nervoes: {reakt:.18, mut:.3, tempo:1.1}, betrunken: {tempo:.9, reakt:.95, mut:.8}, ruhig: {mut:.6, reakt:.5}
+  },
+  zug: {wendt:['ruhig','hoeflich'], irma:['alt','stur'], bogdan:['kraeftig'], lena:['nervoes'], osman:['hoeflich'], vera:['stur','flink'], tomasz:['muede'], gerda:['alt','neugierig'], nadia:['flink','mutig'], pohl:['alt','hoeflich'], mirko:['ruhig'], ayla:['aengstlich'], kessler:['nervoes'], rosa:['hoeflich','neugierig'], jonas:['flink'], hilde:['alt','aengstlich'], emil:['alt','mutig'], carla:['stur'], ivan:['betrunken'], mai:['alt','neugierig'], ruben:['mutig','kraeftig'], sofia:['aengstlich'], dieter:['muede','kraeftig'], klara:['stur','nervoes'], albert:['ruhig','alt'], mara:['ruhig','flink'], levin:['mutig','flink']},
   /* DREHBUECHER: wie sich jemand verhaelt. Jeder Schritt: [was, Sekunden, Wert]
      geh/sprint/schleich (Tempo), steh, um (umdrehen, Ruecken zu uns), her (zu uns drehen), weg (weggehen, Tempo), rueckwaerts (Ruecken zu uns, kommt naeher),
      seit (zur Seite schauen), neig (Kopf/Koerper kippt langsam), zitter, torkel, flitz (seitlich zur anderen Wand), sprung (Licht aus, ploetzlich naeher), hock (sackt zusammen), lach, huste
