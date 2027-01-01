@@ -32,6 +32,24 @@ window.DATA = {
     dieter: {name:'Hausmeister Krug',whg:'0001'},
     klara:  {name:'Klara Voss',      whg:'0907'},
     albert: {name:'Albert Rune',     whg:'0603'},
+    norbert: {name:'Dr. Norbert Hain', whg:'4612', z:1.05},
+    elsa: {name:'Schwester Elsa', whg:'4519'},
+    viktor: {name:'Viktor Uhlig', whg:'4307', z:1.05},
+    magda: {name:'Witwe Magda', whg:'4013'},
+    henrik: {name:'Käpt’n Henrik', whg:'3814', z:1.05},
+    yusuf: {name:'Yusuf', whg:'3520'},
+    agnes: {name:'Agnes Krahl', whg:'3405'},
+    lothar: {name:'Förster Lothar', whg:'3118', z:1.22},
+    greta: {name:'Greta', whg:'2911'},
+    igor: {name:'Igor', whg:'2716', z:1.06},
+    paula: {name:'Paula', whg:'2503'},
+    rolf: {name:'Rolf Becker', whg:'2308'},
+    tilda: {name:'Tilda Moos', whg:'2009'},
+    kofi: {name:'Kofi', whg:'1817', z:1.1},
+    bianca: {name:'Bianca', whg:'1612'},
+    zoran: {name:'Zoran', whg:'1410'},
+    lin: {name:'Lin Zhao', whg:'1205'},
+    otto: {name:'Opa Otto', whg:'0801'},
     /* human:1 = immer ein Mensch, kommt nie als Faelschung */
     mara:   {name:'Mara',            whg:'1111', human:1},
     levin:  {name:'Levin',           whg:'2002', human:1}
@@ -41,24 +59,36 @@ window.DATA = {
   entities: {
     kriecher:{name:'KRIECHER', z:1, speed:2.5}, langer:{name:'DER LANGE', z:1.42, speed:1.8},
     nasse:{name:'DIE NASSE', z:1, speed:2.7}, vieler:{name:'VIELER', z:1.25, speed:2.0},
-    spinne:{name:'DIE SPINNE', z:1.28, speed:2.8}, vielhand:{name:'HANDRAD', z:1.12, speed:2.5}, maul:{name:'DAS MAUL', z:1.10, speed:2.2},
+    spinne:{name:'DIE SPINNE', z:1.28, speed:2.8}, vielhand:{name:'HANDRAD', z:1.30, speed:2.5}, maul:{name:'DAS MAUL', z:1.10, speed:2.2},
     krake:{name:'KRAKENBRAUT', z:1.12, speed:2.1}, huf:{name:'DER HUF', z:1.16, speed:2.4}, augen:{name:'DER AUGENBALL', z:1.10, speed:2.2},
-    motte:{name:'DIE MOTTE', z:1.22, speed:2.6}, marionette:{name:'MARIONETTE', z:1.22, speed:2.5}, wurzel:{name:'DER WURZLER', z:1.30, speed:1.8},
+    motte:{name:'DIE MOTTE', z:1.34, speed:2.6}, marionette:{name:'MARIONETTE', z:1.22, speed:2.5}, wurzel:{name:'DER WURZLER', z:1.30, speed:1.8},
     knochen:{name:'BEINHAUS', z:1.18, speed:2.3}, schlange:{name:'NATTER', z:1.16, speed:2.6}, kopf:{name:'KOPFBERG', z:1.05, speed:1.9},
-    katze:{name:'WEISSE KATZE', z:1.2, speed:2.5}, egel:{name:'DER EGEL', z:1.1, speed:2.0}, fernseher:{name:'KANAL 0', z:1.22, speed:2.3}
+    katze:{name:'WEISSE KATZE', z:1.2, speed:2.5}, egel:{name:'DER EGEL', z:1.1, speed:2.0}, fernseher:{name:'KANAL 0', z:1.22, speed:2.3},
+    uhrwerk:{name:'DAS UHRWERK', z:1.28, speed:2.2},
+    kerze:{name:'WACHSFRAU', z:1.14, speed:2.0},
+    kraehe:{name:'DIE KRÄHE', z:1.42, speed:2.8},
+    pilz:{name:'SPORENMANN', z:1.28, speed:1.9},
+    nagel:{name:'NAGELKOPF', z:1.12, speed:2.5},
+    schere:{name:'FRAU SCHNITT', z:1.18, speed:2.7},
+    krabbe:{name:'DIE KRABBE', z:1.36, speed:2.6},
+    hirsch:{name:'HIRSCHGOTT', z:1.52, speed:2.3},
+    scherbe:{name:'SCHERBE', z:1.14, speed:2.5},
+    qualle:{name:'DIE QUALLE', z:1.14, speed:2.0},
+    blume:{name:'DIE BLÜTE', z:1.34, speed:2.1},
+    blasen:{name:'DIE BLASE', z:1.02, speed:1.9}
   },
   /* CHARAKTERZUEGE: tempo (Faktor), reakt (Sekunden bis zur Reaktion), mut, hoef(lichkeit), neu(gier), zaeh (0 bis 1) */
   zuege: {
     alt: {tempo:.72, reakt:.85, zaeh:.2, hoef:.5}, flink: {tempo:1.22, reakt:.25}, aengstlich: {mut:.15, reakt:.3, hoef:.1}, mutig: {mut:.9, zaeh:.8}, hoeflich: {hoef:.85}, neugierig: {neu:.9}, muede: {tempo:.85, reakt:.8},
     stur: {hoef:0, mut:.65, neu:0}, kraeftig: {zaeh:.95, mut:.7}, nervoes: {reakt:.18, mut:.3, tempo:1.1}, betrunken: {tempo:.9, reakt:.95, mut:.8}, ruhig: {mut:.6, reakt:.5}
   },
-  zug: {wendt:['ruhig','hoeflich'], irma:['alt','stur'], bogdan:['kraeftig'], lena:['nervoes'], osman:['hoeflich'], vera:['stur','flink'], tomasz:['muede'], gerda:['alt','neugierig'], nadia:['flink','mutig'], pohl:['alt','hoeflich'], mirko:['ruhig'], ayla:['aengstlich'], kessler:['nervoes'], rosa:['hoeflich','neugierig'], jonas:['flink'], hilde:['alt','aengstlich'], emil:['alt','mutig'], carla:['stur'], ivan:['betrunken'], mai:['alt','neugierig'], ruben:['mutig','kraeftig'], sofia:['aengstlich'], dieter:['muede','kraeftig'], klara:['stur','nervoes'], albert:['ruhig','alt'], mara:['ruhig','flink'], levin:['mutig','flink']},
+  zug: {norbert:['ruhig', 'stur'], elsa:['flink', 'ruhig'], viktor:['alt', 'hoeflich'], magda:['alt', 'aengstlich'], henrik:['kraeftig', 'stur'], yusuf:['hoeflich', 'ruhig'], agnes:['stur', 'neugierig'], lothar:['mutig', 'kraeftig'], greta:['neugierig', 'flink'], igor:['mutig', 'stur'], paula:['flink', 'nervoes'], rolf:['muede', 'hoeflich'], tilda:['alt', 'neugierig'], kofi:['flink', 'hoeflich'], bianca:['nervoes', 'stur'], zoran:['betrunken', 'mutig'], lin:['nervoes', 'flink'], otto:['alt', 'muede'], wendt:['ruhig','hoeflich'], irma:['alt','stur'], bogdan:['kraeftig'], lena:['nervoes'], osman:['hoeflich'], vera:['stur','flink'], tomasz:['muede'], gerda:['alt','neugierig'], nadia:['flink','mutig'], pohl:['alt','hoeflich'], mirko:['ruhig'], ayla:['aengstlich'], kessler:['nervoes'], rosa:['hoeflich','neugierig'], jonas:['flink'], hilde:['alt','aengstlich'], emil:['alt','mutig'], carla:['stur'], ivan:['betrunken'], mai:['alt','neugierig'], ruben:['mutig','kraeftig'], sofia:['aengstlich'], dieter:['muede','kraeftig'], klara:['stur','nervoes'], albert:['ruhig','alt'], mara:['ruhig','flink'], levin:['mutig','flink']},
   /* DREHBUECHER: wie sich jemand verhaelt. Jeder Schritt: [was, Sekunden, Wert]
      geh/sprint/schleich (Tempo), steh, um (umdrehen, Ruecken zu uns), her (zu uns drehen), weg (weggehen, Tempo), rueckwaerts (Ruecken zu uns, kommt naeher),
      seit (zur Seite schauen), neig (Kopf/Koerper kippt langsam), zitter, torkel, flitz (seitlich zur anderen Wand), sprung (Licht aus, ploetzlich naeher), hock (sackt zusammen), lach, huste
      w = Haeufigkeit, wer: 'gut', 'boese' oder 'alle' */
   scripts: {
-    normal:      {w:34, wer:'alle',  s:[]},
+    normal:      {w:30, wer:'alle',  s:[]},
     abgewandt:   {w:2, wer:'alle',  s:[['um',.9],['her'],['geh',9,1.7]]},
     langsam_um:  {w:1, wer:'alle',  s:[['um',2.6],['seit',.9],['her'],['geh',9,1.5]]},
     geht_weg:    {w:1, wer:'gut',   s:[['weg',1.1,1],['um',.4],['her'],['sprint',9,2.7]]},
@@ -77,13 +107,32 @@ window.DATA = {
     licht:       {w:5, wer:'boese', s:[['steh',1.1],['sprung',.4,2.2],['steh',.9],['sprung',.4,1.8],['neig',.7],['geh',9,2]]},
     lockt:       {w:1, wer:'boese', s:[['um',1],['lach',.9],['weg',1,1.2],['um',.5],['her'],['sprint',9,3.4]]},
     nachahmer:   {w:3, wer:'boese', s:[['geh',.7,1.4],['seit',.5],['steh',.6],['seit',.15],['seit',.15],['seit',.15],['zitter',.4],['sprint',9,3]]},
-    zusammenbruch:{w:3,wer:'boese', s:[['geh',.8,1.2],['hock',1.5],['sprung',.35,1.2],['sprint',9,3.2]]}
+    zusammenbruch:{w:3,wer:'boese', s:[['geh',.8,1.2],['hock',1.5],['sprung',.35,1.2],['sprint',9,3.2]]},
+    /* 1.9: voll = Vollsprint, gleit = kommt naeher, ohne die Beine zu bewegen, ruck = Einzelbild, friert dazwischen ein, rueckrenn = rennt mit dem Ruecken zu uns her,
+       schlang = in Schlangenlinien, huepf = huepft, atme = steht und atmet schwer, anlauf = geht rueckwaerts und holt Schwung, seitlauf = seitlich an der Wand entlang */
+    vollsprint:  {w:4, wer:'gut',   s:[['steh',.5],['voll',9,4.5]]},
+    spaet_dran:  {w:3, wer:'gut',   s:[['geh',.8,1.5],['seit',.35],['voll',9,4.3]]},
+    etappen:     {w:2, wer:'gut',   s:[['voll',.7,4.1],['atme',.9],['voll',.6,4.1],['atme',.7],['geh',9,1.7]]},
+    beschwipst:  {w:1, wer:'gut',   s:[['schlang',2.4,1.7],['lach',.5],['geh',9,1.6]]},
+    froehlich:   {w:2, wer:'gut',   s:[['huepf',2.2,1.9],['geh',9,1.7]]},
+    drueckt_sich:{w:2, wer:'gut',   s:[['zurwand',.5],['seitlauf',1.5,1.1],['geh',9,1.9]]},
+    voll_boese:  {w:6, wer:'boese', s:[['starr',1.3],['voll',9,4.5]]},
+    stopp_voll:  {w:5, wer:'boese', s:[['voll',.45,4.2],['starr',.9],['voll',.35,4.2],['starr',.7],['voll',9,4.5]]},
+    gleitet:     {w:5, wer:'boese', s:[['starr',.6],['gleit',2.2,1.5],['neig',.6],['gleit',9,2.3]]},
+    einzelbild:  {w:5, wer:'boese', s:[['ruck',2.6,2.3],['zitter',.4],['ruck',9,3]]},
+    rueckrennt:  {w:4, wer:'boese', s:[['um',.9],['rueckrenn',1.1,3.6],['steh_um',.4],['rueckrenn',9,3.8]]},
+    anlauf:      {w:4, wer:'boese', s:[['geh',.7,1.5],['starr',.5],['anlauf',.9,1.5],['atme',.6],['voll',9,4.6]]},
+    schlange:    {w:3, wer:'boese', s:[['starr',.5],['schlang',9,3]]},
+    huepfer:     {w:3, wer:'boese', s:[['huepf',1.7,1.9],['starr',.8],['huepf',9,3]]},
+    krabbelwand: {w:3, wer:'boese', s:[['zurwand',.4],['seitlauf',1.2,2.1],['flitz',.3],['seitlauf',.8,2.1],['voll',9,4.2]]},
+    atmet:       {w:3, wer:'boese', s:[['geh',.8,1.4],['atme',1.8],['sprung',.35,1.6],['voll',9,4.2]]},
+    winkt_nach:  {w:2, wer:'boese', s:[['um',.7],['weg',.8,1.3],['starr',.4],['rueckrenn',9,3.8]]}
   },
   /* Woran man es haette sehen koennen (Todesbildschirm) */
-  spur: {spinne:'Aus dem Rücken ragten Beine.', katze:'Unter der Mütze waren keine Ohren. Darüber schon.', vielhand:'Zwei Arme. Und dann noch zwei.', egel:'Der Mund war rund. Und voller Zähne.', maul:'Der Mantel hatte Zähne.', krake:'Eine Hand hatte keine Finger. Nur Saugnäpfe.', fernseher:'Auf dem Kopf suchte etwas Empfang.', huf:'Keine Schuhe. Hufe.', augen:'Die Wangen haben geblinzelt.', motte:'Der Mantel hatte Flügel.', marionette:'Jemand hielt die Fäden.', wurzel:'Aus dem Kopf wuchsen Zweige.', knochen:'Die Finger waren blanke Knochen.', schlange:'Die Zunge reichte bis zum Bauch.', kopf:'Auf der Schulter saß noch ein Gesicht.', kriecher:'Es lief auf den Händen.', langer:'Kein Mensch ist so groß.', nasse:'Sie kam von der Decke.', vieler:'Es waren mehrere.'},
+  spur: {uhrwerk:'Am Hinterkopf steckte ein Schlüssel zum Aufziehen.', kerze:'Auf den Schultern brannten Kerzen.', kraehe:'Aus dem Kragen wuchsen Federn.', pilz:'An der Schulter wuchsen Pilze.', nagel:'Im Kopf steckten Nägel.', schere:'Die Finger waren Klingen.', krabbe:'Eine Hand war eine Schere.', hirsch:'Das war kein Hut. Das war ein Geweih.', scherbe:'Das Gesicht hatte Sprünge.', qualle:'Von den Händen hingen Fäden.', blume:'Mitten durchs Gesicht lief eine Naht.', blasen:'Die Haut warf Blasen.', spinne:'Aus dem Rücken ragten Beine.', katze:'Unter der Mütze waren keine Ohren. Darüber schon.', vielhand:'Zwei Arme. Und dann noch zwei.', egel:'Der Mund war rund. Und voller Zähne.', maul:'Der Mantel hatte Zähne.', krake:'Eine Hand hatte keine Finger. Nur Saugnäpfe.', fernseher:'Auf dem Kopf suchte etwas Empfang.', huf:'Keine Schuhe. Hufe.', augen:'Die Wangen haben geblinzelt.', motte:'Der Mantel hatte Flügel.', marionette:'Jemand hielt die Fäden.', wurzel:'Aus dem Kopf wuchsen Zweige.', knochen:'Die Finger waren blanke Knochen.', schlange:'Die Zunge reichte bis zum Bauch.', kopf:'Auf der Schulter saß noch ein Gesicht.', kriecher:'Es lief auf den Händen.', langer:'Kein Mensch ist so groß.', nasse:'Sie kam von der Decke.', vieler:'Es waren mehrere.'},
   doppelt: 'Der war doch schon im Aufzug.', rache: 'Du hast ihn oben stehen lassen.',
   /* Wer wird was. Das Vorzeichen am Menschen passt zum Wesen. */
-  morph: {irma:'spinne',klara:'spinne',kessler:'katze',bogdan:'vielhand',rosa:'egel',ruben:'maul',albert:'maul',ayla:'krake',carla:'fernseher',pohl:'huf',emil:'huf',gerda:'augen',tomasz:'augen',nadia:'motte',vera:'motte',sofia:'marionette',osman:'marionette',dieter:'wurzel',jonas:'wurzel',wendt:'knochen',hilde:'knochen',lena:'schlange',ivan:'schlange',mirko:'kopf',mai:'kopf'},
+  morph: {irma:'spinne',klara:'spinne',kessler:'katze',bogdan:'vielhand',rosa:'egel',ruben:'maul',albert:'maul',ayla:'krake',carla:'fernseher',pohl:'huf',emil:'huf',gerda:'augen',tomasz:'augen',nadia:'motte',vera:'motte',sofia:'marionette',osman:'marionette',dieter:'wurzel',jonas:'wurzel',wendt:'knochen',hilde:'knochen',lena:'schlange',ivan:'schlange',mirko:'kopf',mai:'kopf',norbert:'schere',elsa:'nagel',viktor:'uhrwerk',magda:'kerze',henrik:'krabbe',yusuf:'pilz',agnes:'kraehe',lothar:'hirsch',greta:'blume',igor:'scherbe',paula:'qualle',rolf:'blasen',tilda:'pilz',kofi:'kraehe',bianca:'blume',zoran:'hirsch',lin:'schere',otto:'uhrwerk'},
 
   halls: [
     {name:'Plattenbau', wet:1}, {name:'Alte Tapete'}, {name:'Krankenstation', wet:1}, {name:'Keller', wet:1},

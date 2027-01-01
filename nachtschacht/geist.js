@@ -8,8 +8,8 @@ window.Geist = (() => {
   let S, D, NS, N, fx; const bind = () => { NS = window.NS; S = NS.S; D = NS.D; N = NS.N; fx = NS.fx; };
   const da = a => a.age >= 0 && !a.gone && !a.in && !a.pass && !a.ex && !a.flee, mensch = a => !a.evil && da(a), wesen = a => a.evil && da(a), bose = a => wesen(a) && a.set == 'e' && !(a.mo > 0);
   /* Kurzes Drehbuch von Hand geben */
-  const tu = (a, s, w) => { a.sc = w || 'ad hoc'; a.sl = s; a.si = -1; a.sr = 0; a.tilt = a.sq = 0; a.halt = null; a.bh = null; a.tn = a.look = 0; };
-  const frei = a => { a.sc = null; a.sl = null; a.cv = a.cs = 0; a.tilt = a.sq = 0; a.still = false; a.o = 0; };
+  const tu = (a, s, w) => { a.sc = w || 'ad hoc'; a.sl = s; a.si = -1; a.sr = 0; a.tilt = a.sq = 0; a.halt = null; a.bh = null; a.tn = a.look = 0; a.run = a.hop = a.gl = 0; };
+  const frei = a => { a.sc = null; a.sl = null; a.cv = a.cs = 0; a.tilt = a.sq = 0; a.still = false; a.o = 0; a.run = a.hop = a.gl = 0; };
 
   /* ---------- Spawnen: Charakter, Partner, Taktik ---------- */
   function start(L) {
@@ -31,11 +31,12 @@ window.Geist = (() => {
       }
       const q = R(); if (z.mut > .7 && a.pa && mensch(wer(a.pa) || {}) && q < .45) { b.halte = .9; tu(a, [['um', .8], ['her'], ['sprint', 9, 3.1]], 'schuetzt'); return; }
       if (z.mut < .3 && q < .55) { tu(a, [['starr', rf(.5, .9)], ['sprint', 9, 3.3]], 'erstarrt'); fx('snd', 'gasp'); return; }
+      { const p = a.pa && wer(a.pa); if (p && mensch(p) && p.sc == 'stolpert' && z.mut > .4 && p.d > a.d) { tu(a, [['um', .5], ['her'], ['voll', 9, 4]], 'hilft auf'); return; } }
       if (q < .18 && zu > 1.5) { tu(a, [['sprint', .5, 2.9], ['hock', .65], ['sprint', 9, 3.2]], 'stolpert'); fx('snd', 'gasp'); return; }
-      if (q < .5) tu(a, [['um', .28], ['her'], ['sprint', 9, 3.2]], 'blick zurueck'); else tu(a, [['sprint', 9, 3.1]], 'rennt'); a.v = 3.1 * Math.max(.72, a.z.tempo); fx('snd', 'gasp');
+      if (q < .5) tu(a, [['um', .28], ['her'], ['voll', 9, 4]], 'blick zurueck'); else if (q < .72) tu(a, [['voll', 9, 4.2]], 'rennt um sein leben'); else tu(a, [['schlang', .8, 2.6], ['voll', 9, 3.9]], 'rennt wirr'); a.v = 3.1 * Math.max(.72, a.z.tempo); fx('snd', 'gasp');
     },
     licht(a) { if (a.sc || a.d < 2.2) return; if (a.z.mut < .4) tu(a, [['starr', rf(.35, .7)], ['seit', .3], ['geh', 9, a.v * 1.25]], 'licht'); else if (R() < .25) tu(a, [['seit', .35], ['geh', 9, a.v]], 'licht'); },
-    tuerzu(a) { if (a.d > 7 || a.d < 1.9) return; const z = a.z; if (z.tempo < .8) { if (!a.ruf) { a.ruf = 1; fx('snd', 'halt'); } a.v = Math.max(a.v, 1.9); frei(a); return; } if (!a.ruf) { a.ruf = 1; fx('snd', 'halt'); } tu(a, [['sprint', 9, 3.4]], 'rennt zur tuer'); a.v = 3.4; },
+    tuerzu(a) { if (a.d > 7 || a.d < 1.9) return; const z = a.z; if (z.tempo < .8) { if (!a.ruf) { a.ruf = 1; fx('snd', 'halt'); } a.v = Math.max(a.v, 1.9); frei(a); return; } if (!a.ruf) { a.ruf = 1; fx('snd', 'halt'); } if (z.tempo > 1.05 || z.mut > .6) tu(a, [['voll', 9, 4.4]], 'vollsprint zur tuer'); else tu(a, [['sprint', 9, 3.4]], 'rennt zur tuer'); a.v = 3.4; },
     tuerauf(a) { if (a.d > 1.9 && a.sc == 'klopft') frei(a); },
     alarm(a) { a.v *= 1.25; if (a.z.mut < .4 && !a.sc) tu(a, [['seit', .3], ['sprint', 9, 2.7]], 'alarm'); },
     knall(a) { if (a.sc || a.d < 2.4) return; if (a.z.neu > .5) tu(a, [['seit', .55], ['geh', 9, a.v]], 'neugier'); else if (a.z.mut < .4) { a.v = Math.max(a.v, 2.3); } },
@@ -52,10 +53,16 @@ window.Geist = (() => {
     wandlaeufer: { w: 1.6, lern: d => d < 3 ? 1 : 0, geht: () => true, los(a) { a.x0 = a.u % 2 ? .86 : -.86; a.v = a.d > 5 ? 1.5 : 1.9; if (a.d < 4) { a.x0 = 0; return 'sprint'; } } },
     dunkel: { w: 1.6, lern: d => d > 3 ? 1 : 0, geht: () => true, los(a, dt) { a.du = (a.du ?? .9) - dt; if (S.blink > 0) { a.v = 5.2; a.still = false; } else { a.v = a.d > 6 ? 1.1 : .5; if (a.du < 0) { a.du = rf(.9, 1.6); fx('blink', .3); fx('snd', 'zap'); } } if (a.d < 3.2) return 'angriff'; } },
     tarnung: { w: 2, lern: d => d > 3 ? 1.5 : -.5, geht: a => a.k == 'subtil' || a.k == 'wechsel', los(a) { if (!a.ta && a.d < 6.5) { a.ta = 1; tu(a, pick([[['seit', .5], ['geh', .5, 1.5], ['huste', .9], ['geh', 9, 1.5]], [['seit', .4], ['seit', .5], ['geh', 9, 1.6]], [['steh', .5], ['nick', .5], ['geh', 9, 1.5]]]), 'tut normal'); } else if (a.d < 3) return 'angriff'; } },
+    // rennt los, sobald die Tuer sich bewegt
+    renner: { w: 2.4, lern: d => d > 3.2 ? 2 : 0, geht: () => true, los(a, dt) { if (a.d > 6.2) { a.v = 1.4; } else { a.v = .55; a.lu = (a.lu ?? rf(2.4, 3.6)) - dt; } if (S.cl || S.cr || a.lu < 0) { a.tk = null; tu(a, [['voll', 9, 4.6]], 'vollsprint'); return; } if (a.d < 3.1) return 'angriff'; } },
+    // macht einem Menschen jede Bewegung nach, auf der anderen Seite des Flurs
+    spiegelt: { w: 1.8, lern: () => 0, geht: (a, me) => me.length > 0, los(a) { const m = S.actors.filter(mensch).sort((p, q) => p.d - q.d)[0]; if (!m) return 'sprint'; a.x0 = a.x = cl(-m.x || (a.u % 2 ? .35 : -.35), -.5, .5); a.still = m.still; a.sq = m.sq || 0; a.tilt = -(m.tilt || 0); a.ph = m.ph; a.fr = m.fr; a.o = m.o == 2 ? 2 : 0; a.v = m.still ? 0 : cl(m.v + (a.d - m.d - .5) * 1.1, .3, 3); if (m.d < 2 || a.d < 2.7) { a.still = false; a.sq = a.tilt = 0; a.o = 0; return 'angriff'; } } },
+    // Eins, zwei, drei, Ochs am Berg: kommt nur naeher, wenn etwas anderes ablenkt (Mensch steigt ein, Licht flackert), sonst steht es still und starrt
+    ochs: { w: 1.6, lern: d => d < 3 ? 1 : 0, geht: () => true, los(a, dt) { a.oc = (a.oc ?? 1.1) - dt; const ab = S.blink > 0 || S.actors.some(q => q.in && !q.gone); if (ab || a.oc < 0) { a.still = false; a.v = 4.4; a.run = 2; a.os = (a.os || 0) + dt; if (a.os > .34) { a.os = 0; a.oc = rf(1, 1.7); } } else { a.run = 0; a.still = true; a.v = 0; a.tilt = (a.u % 2 ? 1 : -1) * .05; } if (a.d < 3.1) { a.still = false; a.tilt = 0; return 'angriff'; } } },
     koeder: { w: 2, lern: () => 0, geht: (a, me, bo) => bo.length > 1, los(a) { const p = S.actors.find(q => wesen(q) && q !== a && q.tk); if (a.u < (p ? p.u : 0) && a.d < 5.6) { a.v = 0; a.still = true; a.tilt = Math.sin(a.age * 2) * .08; a.ko = (a.ko || 0) + 1 / 60; if (a.ko > 3) { a.still = false; return 'sprint'; } } else { a.x0 = .8 * (a.u % 2 ? 1 : -1); if (a.d < 3) return 'angriff'; } } }
   };
   function greifen(b) { // Monster holt einen Menschen von hinten ein
-    if (b.satt || NS.NI == 0 && S.stopNo < 3) return; const m = S.actors.find(q => mensch(q) && q.id !== S.ban && q.d < b.d && b.d - q.d < .42 && Math.abs(q.x - b.x) < .5 && q.d > 2 && !q.gz); if (!m) return; b.satt = 1; if (R() < .35 + m.z.zaeh * .3) { b.halte = .35; m.v = 3.5; tu(m, [['sprint', 9, 3.5]], 'reisst sich los'); fx('snd', 'gasp'); return; }
+    if (b.satt || NS.NI == 0 && S.stopNo < 3) return; const m = S.actors.find(q => mensch(q) && !S.bans.includes(q.id) && q.d < b.d && b.d - q.d < .42 && Math.abs(q.x - b.x) < .5 && q.d > 2 && !q.gz); if (!m) return; b.satt = 1; if (R() < .35 + m.z.zaeh * .3) { b.halte = .35; m.v = 3.5; tu(m, [['sprint', 9, 3.5]], 'reisst sich los'); fx('snd', 'gasp'); return; }
     m.gz = 1; fx('snd', 'scream', .45); fx('snd', 'gasp'); fx('shake', 7); fx('buzz', [60, 30, 90]); tu(m, [['zitter', .35], ['gezerrt', 3, 6.5]], 'gezerrt'); b.halte = rf(.75, 1.1); reiz('gefasst', m);
   }
 
@@ -83,8 +90,8 @@ window.Geist = (() => {
 
   /* ---------- Tuer ist zu: was draussen passiert ---------- */
   const NACHHER = {
-    boese: [a => { tu(a, [['sprint', .1, 2], ['horch', 2.2]], 'horcht'); }, a => { tu(a, [['steh', .4], ['neig', 2.6]], 'starrt'); fx('snd', 'knock', 3); }, a => { tu(a, [['rueckzug', 3, 2.6]], 'zurueck'); fx('snd', 'laugh'); }, a => { fx('snd', 'halt'); tu(a, [['steh', 3]], 'ruft'); }],
-    mensch: [a => { a.v = 3; tu(a, [['sprint', .1, 3], ['klopf', 3]], 'klopft'); }, a => { tu(a, [['steh', .5], ['um', .4], ['weg', 3, 1.3]], 'geht'); }, a => { tu(a, [['seit', .5], ['um', .6], ['her'], ['hock', 1.6]], 'gibt auf'); }]
+    boese: [a => { tu(a, [['sprint', .1, 2], ['horch', 2.2]], 'horcht'); }, a => { tu(a, [['steh', .4], ['neig', 2.6]], 'starrt'); fx('snd', 'knock', 3); }, a => { tu(a, [['rueckzug', 3, 2.6]], 'zurueck'); fx('snd', 'laugh'); }, a => { a.hit = 0; tu(a, [['anlauf', .8, 2.2], ['voll', 9, 5]], 'rammt die tuer'); a.v = 5; }, a => { tu(a, [['gleit', 9, 1.6]], 'gleitet heran'); a.v = 1.6; }, a => { fx('snd', 'halt'); tu(a, [['steh', 3]], 'ruft'); }],
+    mensch: [a => { a.v = 3; tu(a, [['sprint', .1, 3], ['klopf', 3]], 'klopft'); }, a => { a.v = 4; tu(a, [['voll', .5, 4], ['klopf', 3]], 'rennt noch'); }, a => { tu(a, [['seit', .5], ['um', .3], ['voll', .01, 1], ['weg', 3, 3]], 'laeuft weg'); }, a => { tu(a, [['steh', .5], ['um', .4], ['weg', 3, 1.3]], 'geht'); }, a => { tu(a, [['seit', .5], ['um', .6], ['her'], ['hock', 1.6]], 'gibt auf'); }]
   };
   function zu() { bind(); for (const a of S.actors) { if (!da(a) || a === S.busy || !a.z || a.mo > 0 || a.gz) continue; a.tk = null; if (a.evil) { if (a.set != 'e' && R() < .55 || a.d > 6) continue; a.d < 4.5 && pick(NACHHER.boese)(a); } else if (S.actors.some(b => bose(b) && b.d < a.d + 3)) { a.v = 3.2; tu(a, [['sprint', .1, 3], ['klopf', 3]], 'klopft'); } else pick(NACHHER.mensch)(a); } }
   /* Spielstil merken */

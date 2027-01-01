@@ -49,6 +49,9 @@ window.Snd = (() => {
     music() { const t = T(); [293.7, 277.2, 220, 207.7, 174.6].forEach((f, i) => tone(t + i * .42, { f: f * 2, v: .035, d: 1.3, type: 'sine', w: 1.3, vib: [3.1, 4] })); }
   };
   Object.assign(F, {
+    voll(v = 1) { const t = T(); noise(t, { f: 210, f2: 620, v: .5 * v, a: .18, d: .5, q: 1.2, w: .7 }); tone(t, { type: 'sawtooth', f: 44, f2: 88, v: .30 * v, a: .22, d: .45, lp: 260, w: .4 }); },
+    stampf(v = 1, p = 0) { const t = T(); noise(t, { f: 95, v: 1.1 * v, d: .10, type: 'lowpass', w: .7, p }); tone(t, { f: 66, f2: 34, v: .5 * v, d: .11, p }); },
+    tick() { const t = T(); noise(t, { f: 1700 + R() * 1500, v: .30, d: .018, q: 6, w: .5 }); tone(t, { f: 190, f2: 120, v: .10, d: .04, type: 'square', lp: 900 }); },
     item() { const t = T(); [660, 880, 1320].forEach((f, i) => tone(t + i * .06, { f, v: .05, d: .35, type: 'triangle', w: .5 })); noise(t, { f: 4200, v: .05, d: .12, q: 3 }); },
     use() { const t = T(); tone(t, { f: 300, f2: 900, v: .09, a: .02, d: .22, type: 'triangle', w: .6 }); noise(t, { f: 1500, f2: 4500, v: .14, a: .03, d: .25, q: 2, w: .4 }); },
     growl(v = 1) { const t = T(); tone(t, { type: 'sawtooth', f: 74, f2: 48, v: .34 * v, a: .08, d: .8, lp: 620, vib: [26, 22], w: .6 }); noise(t, { f: 420, f2: 240, v: .4 * v, a: .08, d: .7, q: 2, w: .5 }); },
