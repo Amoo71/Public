@@ -4,7 +4,7 @@
 <meta name="description" content="Horrorspiel im Aufzug. Allein oder zu zweit.">
 <meta name="claude:search" content="Nachtschacht ist ein deutsches Horrorspiel im Aufzug. Fünf Nächte, 25 Bewohner, die sich verwandeln können, 20 Flure, 10 Aufzüge, Items, Minigames und Jumpscares. Ähnlich wie andere Aufzug-Horrorspiele, bei denen man Doppelgänger erkennen muss.">
 <meta name="theme-color" content="#060707"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="schrift.css?v=1.6.3">
+<link rel="stylesheet" href="schrift.css?v=1.6.4">
 <style>
 :root{--ink:#e9dfc2;--dim:#938c78;--red:#ce2614;--amber:#ffb13d;--u:1.4px;--steel:#1b1e1d}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
@@ -48,7 +48,6 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
     <button class="ln" id="mFiles">WESEN <small id="mSeen"></small></button>
     <button class="ln" id="mSet">OPTIONEN</button>
   </section>
-  <section class="screen" id="konto" hidden><h2>WARST DU SCHON<br>MAL HIER?</h2><div class="fill"></div><p id="kMsg" role="status"></p><button class="ln go" id="kNew">NEIN</button><button class="ln go" id="kOld">JA</button><p class="fine">Dein Spielstand wird mit einem Passkey gesichert und automatisch gespeichert.</p><button class="ln sm" id="kSkip">Ohne Passkey spielen</button></section>
   <section class="screen" id="load" hidden><div class="track"><div id="bar"></div></div></section>
   <section class="screen" id="pause" hidden><button class="b" id="uGo">WEITER</button><button class="b alt" id="uSet">OPTIONEN</button><button class="b alt" id="uMenu">MENÜ</button></section>
   <section class="screen" id="end" hidden><canvas id="eFace" width="270" height="330"></canvas><h2 id="eTitle"></h2><p id="eFloor">ETAGE <b id="eNr"></b></p><p id="eWhy"></p><div class="stats"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.500"/><path d="M3 22c0-6 4-9 9-9s9 3 9 9z"/></svg><b id="eGot"></b></span><span class="coins fix" style="font-size:26px"><b id="eCoin"></b></span></div><div id="eHeads"></div><button class="b" id="eGo"></button><button class="b alt" id="eMenu">MENÜ</button></section>
@@ -61,5 +60,5 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
       <div id="dRoom" class="mid" style="flex:none" hidden><div id="dPin"></div><div class="nights" id="dNights"></div><button class="b" id="dGo" disabled>START</button></div>
     </div></section>
 </main>
-<script src="data.js?v=1.6.3"></script><script src="audio.js?v=1.6.3"></script><script src="net.js?v=1.6.3"></script><script src="konto.js?v=1.6.3"></script><script src="engine.js?v=1.6.3"></script><script src="minigames.js?v=1.6.3"></script>
+<script src="data.js?v=1.6.4"></script><script src="audio.js?v=1.6.4"></script><script src="net.js?v=1.6.4"></script><script src="konto.js?v=1.6.4"></script><script src="engine.js?v=1.6.4"></script><script src="minigames.js?v=1.6.4"></script>
 </body></html>
