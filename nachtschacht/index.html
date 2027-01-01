@@ -4,7 +4,7 @@
 <meta name="description" content="Horrorspiel im Aufzug. Allein oder zu zweit.">
 <meta name="claude:search" content="Nachtschacht ist ein deutsches Horrorspiel im Aufzug. Fünf Nächte, 25 Bewohner, die sich verwandeln können, 20 Flure, 10 Aufzüge, Items, Minigames und Jumpscares. Ähnlich wie andere Aufzug-Horrorspiele, bei denen man Doppelgänger erkennen muss.">
 <meta name="theme-color" content="#060707"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Nachtschacht"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="schrift.css?v=1.7.1">
+<link rel="stylesheet" href="schrift.css?v=1.7.2">
 <style>
 :root{--ink:#e9dfc2;--dim:#938c78;--red:#ce2614;--amber:#ffb13d;--u:1.4px;--steel:#1b1e1d}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
@@ -17,11 +17,11 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
 .b:disabled{background:#1b1e1d;color:#55564e;box-shadow:none;cursor:default}.b.alt{background:var(--steel);color:var(--ink);font-size:16px;min-height:50px;box-shadow:inset 0 1px #454b48,inset 0 -4px #0c0e0d}
 .i{width:52px;height:52px;border:0;border-radius:4px;background:var(--steel);box-shadow:inset 0 1px #454b48,inset 0 -4px #0c0e0d;display:grid;place-items:center;flex:none}.i:active{transform:translateY(2px)}.i svg{width:25px;height:25px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.i[aria-pressed=false] svg{stroke:#5b584d}.i[aria-pressed=false]{background:#111312}
 .coins{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:18px;color:#ffd27a;font-variant-numeric:tabular-nums}.coins::before{content:"";width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7a6,#c8891f 60%,#6d4508);box-shadow:inset 0 0 0 2px #7d5312}
-#menu,#konto{align-items:flex-start;gap:4px;padding-left:24px;text-align:left}#konto{background:#040505;gap:10px}.fill{flex:1}
-.logo{font:900 calc(var(--u)*72)/.82 "Big Shoulders Stencil",Impact,sans-serif;color:#b81d0d;letter-spacing:-.01em;margin-left:-3px;animation:aus 9s steps(1) infinite}.logo span{display:block}.logo i{display:inline-block;font-style:normal;transform-origin:12% 8%;animation:haengt 5.5s ease-in-out infinite}
+#menu,#konto{align-items:flex-start;gap:clamp(0px,.45vh,4px);padding-left:24px;text-align:left}#konto{background:#040505;gap:10px}.fill{flex:1}
+.logo{font:900 calc(var(--u)*72)/.82 "Big Shoulders Stencil",Impact,sans-serif;color:#b81d0d;letter-spacing:-.01em;margin-left:-3px;animation:aus 9s steps(1) infinite}.logo span{display:block}.logo i{display:inline-block;margin-left:.07em;font-style:normal;transform-origin:12% 8%;animation:haengt 5.5s ease-in-out infinite}
 @keyframes aus{0%,61%,63.500%,66%,100%{opacity:1}60%,62.500%{opacity:.16}65%{opacity:.5}}@keyframes haengt{0%,100%{transform:rotate(13deg) translateY(3%)}50%{transform:rotate(17deg) translateY(4%)}}
 .ln{background:none;border:0;padding:7px 0;min-height:46px;text-align:left;font:900 27px/1 "Big Shoulders Stencil",Impact,sans-serif;letter-spacing:.03em;color:#a39b84;display:flex;align-items:center;gap:12px;text-shadow:0 1px 8px #000}.ln:active{color:var(--ink);transform:translateX(5px)}.ln small{font:600 14px/1 "Chakra Petch",monospace;color:#736c5b}.ln .coins{font-size:15px;text-shadow:none}.ln.go{font-size:46px;color:var(--ink);min-height:60px}.ln.go::before{content:"";width:5px;height:.78em;background:var(--red);margin-left:-24px;margin-right:7px;box-shadow:0 0 18px #ce2614}.ln.sm{font:600 15px/1 "Chakra Petch",monospace;color:#736c5b}.fine{color:var(--dim);font-size:14px;max-width:30ch}
-.nights{display:flex;gap:7px;margin:2px 0 12px}.nights button{width:44px;height:44px;border:0;border-radius:3px;background:#0d0f0ecc;color:#a39b84;font-weight:700;font-size:18px;box-shadow:inset 0 0 0 1px #33352f}.nights button:disabled{color:#3c3c35;box-shadow:inset 0 0 0 1px #1b1d1a;cursor:default}.nights button[aria-pressed=true]{color:#1a1003;background:var(--amber);box-shadow:none}#dNights button{flex:1}
+.nights{display:flex;gap:7px;margin:14px 0 12px}.nights button{width:44px;height:44px;border:0;border-radius:3px;background:#0d0f0ecc;color:#a39b84;font-weight:700;font-size:18px;box-shadow:inset 0 0 0 1px #33352f}.nights button:disabled{color:#3c3c35;box-shadow:inset 0 0 0 1px #1b1d1a;cursor:default}.nights button[aria-pressed=true]{color:#1a1003;background:var(--amber);box-shadow:none}#dNights button{flex:1}
 .row{display:flex;gap:10px;justify-content:space-between}
 .top{display:flex;align-items:center;gap:14px;position:sticky;top:-20px;margin:-20px -20px 0;padding:14px 20px;background:#090b0a;z-index:2}.top h2{flex:1}h2{font:900 38px/1 "Big Shoulders Stencil",Impact,sans-serif;letter-spacing:.01em;color:var(--ink)}
 #load{justify-content:flex-end;background:#060707}.track{height:5px;background:#1c1f1e;border-radius:3px;overflow:hidden}#bar{height:100%;background:var(--red);transform:scaleX(0);transform-origin:left}
@@ -40,9 +40,9 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
   <button class="hit" id="bClose" aria-label="Tür schließen"></button><button class="hit" id="bI0" aria-label="Gegenstand 1"></button><button class="hit" id="bI1" aria-label="Gegenstand 2"></button><button class="hit" id="bI2" aria-label="Gegenstand 3"></button><button class="hit" id="bPause" aria-label="Pause"></button>
   <section class="screen" id="menu" hidden>
     <h1 class="logo"><span>NACHT</span><span>SCH<i>A</i>CHT</span></h1>
+    <div class="nights" id="mNights" aria-label="Nacht wählen"></div>
     <div class="fill"></div>
     <button class="ln go" id="mGo">EINSTEIGEN</button>
-    <div class="nights" id="mNights" aria-label="Nacht wählen"></div>
     <button class="ln" id="mDuo">ZU ZWEIT</button>
     <button class="ln" id="mShop">WERKSTATT <span class="coins">0</span></button>
     <button class="ln" id="mFiles">WESEN <small id="mSeen"></small></button>
@@ -60,5 +60,5 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2p
       <div id="dRoom" class="mid" style="flex:none" hidden><div id="dPin"></div><div class="nights" id="dNights"></div><button class="b" id="dGo" disabled>START</button></div>
     </div></section>
 </main>
-<script src="data.js?v=1.7.1"></script><script src="audio.js?v=1.7.1"></script><script src="net.js?v=1.7.1"></script><script src="konto.js?v=1.7.1"></script><script src="engine.js?v=1.7.1"></script><script src="minigames.js?v=1.7.1"></script>
+<script src="data.js?v=1.7.2"></script><script src="audio.js?v=1.7.2"></script><script src="net.js?v=1.7.2"></script><script src="konto.js?v=1.7.2"></script><script src="engine.js?v=1.7.2"></script><script src="minigames.js?v=1.7.2"></script>
 </body></html>

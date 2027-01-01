@@ -1,4 +1,4 @@
-# NACHTSCHACHT 1.7.1
+# NACHTSCHACHT 1.7.2
 
 Horrorspiel im Aufzug. Allein oder zu zweit: https://amoo71.github.io/Public/nachtschacht/
 
