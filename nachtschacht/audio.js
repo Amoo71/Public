@@ -63,6 +63,13 @@ window.Snd = (() => {
     alarm() { const t = T(); for (let i = 0; i < 4; i++) tone(t + i * .62, { type: 'sawtooth', f: 440, f2: 330, v: .09, a: .03, d: .5, lp: 1400, w: .9 }); },
     laugh() { const t = T(), p = R() * 1.4 - .7; let q = t; for (let i = 0; i < 8; i++) { const f = 690 - i * 34 + R() * 40; tone(q, { type: 'sawtooth', f: f * 1.12, f2: f * .82, v: .045, a: .015, d: .12, lp: 2100, w: 1.5, p, vib: [11, 25] }); noise(q, { f: 1700, v: .03, d: .07, q: 3, w: 1, p }); q += .15 + i * .008; } },
     gasp() { const t = T(); noise(t, { f: 900, f2: 2100, v: .30, a: .10, d: .16, q: 1.3, w: .6 }); tone(t + .05, { type: 'sawtooth', f: 430 + R() * 160, f2: 640, v: .05, a: .05, d: .28, lp: 1700, vib: [9, 30], w: .9 }); },
+    crackle() { const t = T(); for (let i = 0; i < 9; i++) noise(t + R() * .28, { f: 1100 + R() * 1700, v: .42, d: .018, q: 6, w: .3 }); },
+    halt() { const t = T(), f = 150 + R() * 110; tone(t, { type: 'sawtooth', f: f * 1.1, f2: f * 1.5, v: .11, a: .03, d: .30, lp: 1250, vib: [6, 8], w: .9 }); noise(t, { f: 1500, v: .05, a: .03, d: .25, q: 2, w: .8 }); },
+    hums() { const t = T(), b = 170 + R() * 120; [0, 4, 7, 5, 4, 0].forEach((n, i) => tone(t + i * .34, { type: 'triangle', f: b * Math.pow(2, n / 12), v: .035, a: .06, d: .27, lp: 900, vib: [5, 4], w: 1.1 })); },
+    humEvil() { const t = T(), b = 120 + R() * 60; [0, 4, 7, 6, 3, -1].forEach((n, i) => { for (const q of [1, 1.06]) tone(t + i * .42, { type: 'triangle', f: b * q * Math.pow(2, n / 12), f2: b * q * Math.pow(2, (n - .6) / 12), v: .032, a: .1, d: .34, lp: 700, vib: [4, 7], w: 1.4 }); }); },
+    rush() { const t = T(); noise(t, { f: 300, f2: 1100, v: .20, a: .16, d: .3, q: .9, w: .6 }); },
+    cough() { const t = T(), f = 130 + R() * 90; for (const k of [0, .24, .62]) { noise(t + k, { f: 1100, f2: 500, v: .5, d: .11, q: 1.2, w: .7 }); tone(t + k, { type: 'sawtooth', f, f2: f * .7, v: .10, d: .09, lp: 900, w: .5 }); } },
+    street() { const t = T(); noise(t, { f: 420, f2: 300, v: .16, a: 1.4, d: 7, q: .5 }); for (let i = 0; i < 7; i++) tone(t + 1 + R() * 6, { f: 2600 + R() * 1500, f2: 3300 + R() * 900, v: .018, a: .02, d: .09, w: .8, p: R() * 1.6 - .8 }); },
     doorHit() { const t = T(); noise(t, { f: 150, v: .7, d: .16, type: 'lowpass', w: .7 }); noise(t, { f: 2400, v: .06, d: .06, w: .5 }); tone(t, { f: 80, f2: 42, v: .34, d: .18 }); }
   });
   F.doorClose = () => { const t = T(); noise(t, { f: 1100, f2: 300, v: .25, a: .02, d: .26, w: .2 }); };

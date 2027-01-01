@@ -47,6 +47,32 @@ window.DATA = {
     knochen:{name:'BEINHAUS', z:1.18, speed:2.3}, schlange:{name:'NATTER', z:1.16, speed:2.6}, kopf:{name:'KOPFBERG', z:1.05, speed:1.9},
     katze:{name:'WEISSE KATZE', z:1.2, speed:2.5}, egel:{name:'DER EGEL', z:1.1, speed:2.0}, fernseher:{name:'KANAL 0', z:1.22, speed:2.3}
   },
+  /* DREHBUECHER: wie sich jemand verhaelt. Jeder Schritt: [was, Sekunden, Wert]
+     geh/sprint/schleich (Tempo), steh, um (umdrehen, Ruecken zu uns), her (zu uns drehen), weg (weggehen, Tempo), rueckwaerts (Ruecken zu uns, kommt naeher),
+     seit (zur Seite schauen), neig (Kopf/Koerper kippt langsam), zitter, torkel, flitz (seitlich zur anderen Wand), sprung (Licht aus, ploetzlich naeher), hock (sackt zusammen), lach, huste
+     w = Haeufigkeit, wer: 'gut', 'boese' oder 'alle' */
+  scripts: {
+    normal:      {w:9, wer:'alle',  s:[]},
+    abgewandt:   {w:4, wer:'alle',  s:[['um',.9],['her'],['geh',9,1.7]]},
+    langsam_um:  {w:2, wer:'alle',  s:[['um',2.6],['seit',.9],['her'],['geh',9,1.5]]},
+    geht_weg:    {w:3, wer:'gut',   s:[['weg',1.1,1],['um',.4],['her'],['sprint',9,2.7]]},
+    vergessen:   {w:2, wer:'gut',   s:[['geh',.9,1.5],['steh',.4],['um',.25],['weg',.9,1.5],['um',.3],['her'],['sprint',9,2.9]]},
+    sprint:      {w:3, wer:'alle',  s:[['steh',.7],['sprint',9,3.1]]},
+    stop_sprint: {w:3, wer:'alle',  s:[['geh',.8,1.4],['steh',1.1],['sprint',9,3.2]]},
+    umblicken:   {w:3, wer:'gut',   s:[['geh',.9,1.4],['seit',.5],['geh',.7,1.6],['um',.35],['her'],['sprint',9,2.6]]},
+    verfolgt:    {w:2, wer:'gut',   s:[['sprint',.7,3],['um',.45],['her'],['sprint',.8,3],['um',.3],['her'],['sprint',9,3.1]]},
+    torkelt:     {w:2, wer:'alle',  s:[['torkel',2.2,1.1],['steh',.4],['torkel',9,1.3]]},
+    hustet:      {w:1, wer:'gut',   s:[['geh',.9,1.3],['huste',1.2],['geh',9,1.5]]},
+    erschoepft:  {w:1, wer:'gut',   s:[['sprint',.9,2.8],['hock',1.1],['geh',9,1.4]]},
+    ruckt:       {w:4, wer:'boese', s:[['geh',.35,2.6],['steh',.55],['geh',.25,3.2],['steh',.8],['geh',.3,3.2],['zitter',.5],['sprint',9,2.9]]},
+    starrt:      {w:3, wer:'boese', s:[['geh',.6,1.3],['neig',1.8],['sprint',9,3.3]]},
+    rueckwaerts: {w:3, wer:'boese', s:[['um',.5],['rueckwaerts',1.5,1.2],['steh_um',.5],['rueckwaerts',.5,4],['her'],['zitter',.4],['sprint',9,3]]},
+    wand:        {w:2, wer:'boese', s:[['flitz',.35],['steh',.5],['flitz',.3],['steh',.3],['flitz',.3],['sprint',9,2.8]]},
+    licht:       {w:3, wer:'boese', s:[['steh',1.1],['sprung',.4,2.2],['steh',.9],['sprung',.4,1.8],['neig',.7],['geh',9,2]]},
+    lockt:       {w:2, wer:'boese', s:[['um',1],['lach',.9],['weg',1,1.2],['um',.5],['her'],['sprint',9,3.4]]},
+    nachahmer:   {w:2, wer:'boese', s:[['geh',.7,1.4],['seit',.5],['steh',.6],['seit',.15],['seit',.15],['seit',.15],['zitter',.4],['sprint',9,3]]},
+    zusammenbruch:{w:2,wer:'boese', s:[['geh',.8,1.2],['hock',1.5],['sprung',.35,1.2],['sprint',9,3.2]]}
+  },
   /* Woran man es haette sehen koennen (Todesbildschirm) */
   spur: {spinne:'Aus dem Rücken ragten Beine.', katze:'Unter der Mütze waren keine Ohren. Darüber schon.', vielhand:'Zwei Arme. Und dann noch zwei.', egel:'Der Mund war rund. Und voller Zähne.', maul:'Der Mantel hatte Zähne.', krake:'Eine Hand hatte keine Finger. Nur Saugnäpfe.', fernseher:'Auf dem Kopf suchte etwas Empfang.', huf:'Keine Schuhe. Hufe.', augen:'Die Wangen haben geblinzelt.', motte:'Der Mantel hatte Flügel.', marionette:'Jemand hielt die Fäden.', wurzel:'Aus dem Kopf wuchsen Zweige.', knochen:'Die Finger waren blanke Knochen.', schlange:'Die Zunge reichte bis zum Bauch.', kopf:'Auf der Schulter saß noch ein Gesicht.', kriecher:'Es lief auf den Händen.', langer:'Kein Mensch ist so groß.', nasse:'Sie kam von der Decke.', vieler:'Es waren mehrere.'},
   /* Wer wird was. Das Vorzeichen am Menschen passt zum Wesen. */
@@ -77,6 +103,7 @@ window.DATA = {
     decke:[{k:'nasse',via:'decke',v:1.9}], gut_decke:[{k:'gut',v:1.5},{k:'spinne',via:'decke',t:1.9,v:1.9}], langer:[{k:'langer'}], egel:[{k:'egel'}],
     kriecher:[{k:'kriecher',t:1.2}], zwilling:[{k:'wechsel',x:-.3},{k:'gut',x:.3,same:1}], zwilling2:[{k:'subtil',x:.3,t:.5},{k:'gut',x:-.3,same:1}],
     starr:[{k:'langer',starr:1,d:10}], starr_gut:[{k:'marionette',starr:1,d:10.5},{k:'gut',t:1.1,x:.34,v:2.1}],
+    lieb:[{k:'lieb'}], lieb_gut:[{k:'gut',v:1.6},{k:'lieb',t:2.6}], gedraenge:[{k:'gut',x:-.3},{k:'wechsel',x:.05,t:.5},{k:'gut',x:.35,t:1.0},{k:'frueh',t:2.4}], schlange4:[{k:'gut'},{k:'gut',t:1.1},{k:'subtil',t:2.1,x:.2},{k:'gut',t:3.4,x:-.2}],
     leer:[], steht:[{k:'langer',halt:[8.5,99]}],
     finale:[{k:'gut',v:2.3},{k:'gut',v:2.3,t:.9,x:.25},{k:'kopf',t:2.3,v:2.3}]
   },
@@ -84,11 +111,11 @@ window.DATA = {
   /* reveal = Abstand, ab dem man Farben sieht. shift = Verwandlung. twitch = Dauer der Verwandlung (Reaktionszeit!).
      rush = Angriffstempo. door = Schliesszeit. need = Anteil, der mindestens runter muss */
   nights: [
-    {reveal:6.4, shift:3.9, twitch:.70, rush:2.3, door:.30, need:.5,  minis:0, scare:.18, stops:8,  first:['solo','frueh','seitentuer','wechsel'], deck:{solo:1,paar:2,frueh:1,verfolger:1,leer:1,voll:1}},
-    {reveal:5.9, shift:3.6, twitch:.62, rush:2.6, door:.31, need:.55, minis:1, scare:.25, stops:10, first:['paar_plus','frueh_tuer'], deck:{solo:1,zoegert:1,tuer_paar:1,subtil:1,wechsel:2,paar_falle:1,verfolger2:1,gut_frueh:1,leer:1,drei:1,zwilling:1}},
-    {reveal:5.4, shift:3.45, twitch:.58, rush:2.8, door:.31, need:.55,  minis:2, scare:.32, stops:12, first:['solo','spinne'], deck:{seitentuer:1,eilig:1,subtil:1,paar_sub:1,wechsel_tuer:1,frueh:1,drei_falle:1,katze:1,verfolger:1,steht:1,paar:1,wechsel:1,starr:1,zwilling:1}},
-    {reveal:4.8, shift:3.1, twitch:.50, rush:3.2, door:.33, need:.6,  minis:2, scare:.38, stops:13, first:['drei'], deck:{eilig:1,zoegert:1,doppelboese:1,paar_sub:1,wechsel:1,wechsel_tuer:1,gut_decke:1,gut_frueh:1,drei_falle:1,kriecher:1,paar_falle:1,egel:1,tuer_paar:1,starr_gut:1,zwilling:1}},
-    {reveal:4.5, shift:2.9, twitch:.46, rush:3.5, door:.33, need:.65, minis:3, scare:.45, stops:15, first:['zoegert','subtil'], last:'finale', deck:{eilig:1,paar:1,subtil:1,doppelboese:1,paar_sub:1,wechsel:2,wechsel_tuer:1,gut_decke:1,drei_falle:1,langer:1,verfolger2:1,paar_falle:1,starr_gut:1,zwilling2:1,starr:1}}
+    {reveal:5.76, shift:3.432, twitch:0.56, rush:2.691, door:0.318, need:0.64,  minis:0, scare:0.28, stops:9,  first:['solo','frueh','seitentuer','wechsel'], deck:{solo:1,paar:2,frueh:1,verfolger:1,leer:1,voll:1,lieb:1}},
+    {reveal:5.31, shift:3.168, twitch:0.496, rush:3.042, door:0.329, need:0.69, minis:1, scare:0.35, stops:11, first:['paar_plus','frueh_tuer'], deck:{solo:1,zoegert:1,tuer_paar:1,subtil:1,wechsel:2,paar_falle:1,verfolger2:1,gut_frueh:1,leer:1,drei:1,zwilling:1,lieb_gut:1,gedraenge:1}},
+    {reveal:4.86, shift:3.036, twitch:0.464, rush:3.276, door:0.329, need:0.69,  minis:2, scare:0.42, stops:13, first:['solo','spinne'], deck:{seitentuer:1,eilig:1,subtil:1,paar_sub:1,wechsel_tuer:1,frueh:1,drei_falle:1,katze:1,verfolger:1,steht:1,paar:1,wechsel:1,starr:1,zwilling:1,lieb:1,gedraenge:1,schlange4:1}},
+    {reveal:4.32, shift:2.728, twitch:0.4, rush:3.744, door:0.35, need:0.74,  minis:2, scare:0.48, stops:14, first:['drei'], deck:{eilig:1,zoegert:1,doppelboese:1,paar_sub:1,wechsel:1,wechsel_tuer:1,gut_decke:1,gut_frueh:1,drei_falle:1,kriecher:1,paar_falle:1,egel:1,tuer_paar:1,starr_gut:1,zwilling:1,lieb_gut:1,gedraenge:1,schlange4:1}},
+    {reveal:4.05, shift:2.552, twitch:0.368, rush:4.095, door:0.35, need:0.79, minis:3, scare:0.55, stops:16, first:['zoegert','subtil'], last:'finale', deck:{eilig:1,paar:1,subtil:1,doppelboese:1,paar_sub:1,wechsel:2,wechsel_tuer:1,gut_decke:1,drei_falle:1,langer:1,verfolger2:1,paar_falle:1,starr_gut:1,zwilling2:1,starr:1,lieb:1,gedraenge:1,schlange4:1}}
   ],
 
   /* GEGENSTAENDE von guten Bewohnern. w = Haeufigkeit */

@@ -59,6 +59,8 @@ window.Net = (() => {
       case 'bye': return lost();
       case 'door': { const k = host ? 'cr' : 'cl', g = host ? 'gr' : 'gl'; if (m.n !== s.stopNo || s.mode != 'stop') return; if (host && m.v && !s.closable) return; s[k] = m.v; if (m.v) { s[g] = Math.max(0, s[g] - co.rtt / 2000 / ((n.N || {}).door || .3)); Snd.doorClose(); } else Snd.doorOpen(); return; }
       case 'mq': if (host) mqId = m.i; return;
+      case 'exit': if (!host) { s.exit = { t: 0, walk: 0 }; s.hall = 11; } return;
+      case 'odd': if (host) n.unmask(); return;
       case 'set': if (co) { co.minis = m.minis; info(); } return; case 'free': n.free(); return; case 'arm': if (host && s.arm) n.hitArm(); return;
       case 'item': if (host) n.item(m.i, true); return;
       case 'ready': if (host && rd) rd(); return;
@@ -73,7 +75,7 @@ window.Net = (() => {
     }
   }
   /* ---- Schnappschuss ---- */
-  const K = ['rp', 'hall', 'hallB', 'mid', 'num', 'show', 'got', 'need', 'inv', 'seals', 'torch', 'salt', 'slow', 'mirror', 'oil', 'radio', 'opening', 'closable', 'pry', 'stopNo', 'dmg', 'red'], A = ['u', 'id', 'k', 't', 'x0', 'v', 'set', 'form', 'evil', 'via', 'halt', 'still', 'mo', 'moT', 'lunge', 'out', 'q', 'dw', 'in', 'gone', 'back', 'salted', 'shk', 'age', 'a', 'starr', 'o', 'sd', 'bh', 'wt', 'tn', 'look', 'pass', 'flee', 'bt', 'bs', 'tilt'];
+  const K = ['rp', 'hall', 'hallB', 'mid', 'num', 'show', 'got', 'need', 'inv', 'seals', 'torch', 'salt', 'slow', 'mirror', 'oil', 'radio', 'opening', 'closable', 'pry', 'stopNo', 'dmg', 'red', 'saved', 'odd', 'ban', 'exit', 'guest'], A = ['u', 'id', 'k', 't', 'x0', 'v', 'set', 'form', 'evil', 'via', 'halt', 'still', 'mo', 'moT', 'lunge', 'out', 'q', 'dw', 'in', 'gone', 'back', 'salted', 'shk', 'age', 'a', 'starr', 'o', 'sd', 'bh', 'wt', 'tn', 'look', 'pass', 'flee', 'bt', 'bs', 'tilt', 'zag', 'zt', 'tw', 'sc', 'cv', 'cs', 'sq', 'ex', 'x0', 'lw', 'nett'];
   const rnd = v => typeof v == 'number' ? Math.round(v * 1000) / 1000 : v;
   function pack() { const s = S(), o = { t: 's', i: ++seq, m: s.mode, T: rnd(s.t), cl: s.cl, cr: s.cr, gl: rnd(s.gl), gr: rnd(s.gr), rv: rnd(rpv), D: s.doorways.map(w => [w.i, w.q, rnd(w.p), w.u]) }; for (const k of K) o[k] = rnd(s[k]); o.ac = s.actors.filter(a => !a.gone).map(a => { const b = { d: rnd(a.d), x: rnd(a.x), ph: rnd(a.ph) }; for (const k of A) if (a[k] !== undefined && a[k] !== null && a[k] !== false) b[k] = rnd(a[k]); return b; }); return o; }
   function snap(m) {
@@ -81,7 +83,7 @@ window.Net = (() => {
     const rp = s.rp; for (const k of K) s[k] = m[k]; s.mode = m.m; rpv = m.rv; if (m.m == 'ride') { s.gl = s.gr = 0; s.cl = s.cr = false; const z = m.rp + rpv * half; s.rp = neu || m.rp <= .0002 ? m.rp : Math.abs(z - rp) > .08 ? z : rp + (z - rp) * .12; if (rpv && rp > s.rp && !neu) s.rp = rp; }
     if (m.m == 'stop') { s.cl = m.cl; if (Math.abs(s.gl - m.gl) > .3) s.gl = m.gl; } if (m.m == 'after') { s.cl = m.cl; s.cr = m.cr; if (!m.opening) s.gl = s.gr = 0; }
     s.t = neu ? m.T + half : s.t + (m.T + half - s.t) * .15; s.doorways = m.D.map(([i, q, p, u], k) => ({ i, q, u, p: Math.max(p, (s.doorways[k] && s.doorways[k].i == i && s.doorways[k].q == q && !neu) ? s.doorways[k].p : p) }));
-    const old = new Map(s.actors.map(a => [a.u, a])); s.actors = m.ac.map(b => { let a = old.get(b.u); if (!a) { a = { fr: 1, pp: 0, gone: false, ...b }; if (b.form) G().load('c_' + b.form); return a; } const d = a.d, x = a.x, ph = a.ph, form = a.form, set = a.set, mo = a.mo, out = a.out; for (const k of A) a[k] = b[k]; const mov = b.age >= 0 && !b.in && !b.pass && !b.flee && !b.bh && !b.still && !(b.mo > 0) && !(b.out < 1) && !(b.salted > 0), z = mov ? b.d + (b.back > 0 ? 2.4 : -(b.v || 0)) * half * (m.slow > 0 ? .38 : 1) : b.d; a.d = Math.abs(z - d) > .7 ? z : d + (z - d) * .22; a.x = Math.abs(b.x - x) > .5 ? b.x : x + (b.x - x) * .25; a.ph = Math.abs(b.ph - ph) > .5 ? b.ph : ph; if (b.starr) a.d = b.d; a.out = b.out < 1 ? Math.max(out, b.out) : b.out; if (b.mo > 0 && mo > 0 && form && set == 'e') { a.form = form; a.set = set; a.mo = Math.min(mo, b.mo); } return a; });
+    const old = new Map(s.actors.map(a => [a.u, a])); s.actors = m.ac.map(b => { let a = old.get(b.u); if (!a) { a = { fr: 1, pp: 0, gone: false, ...b }; if (b.form) G().load('c_' + b.form); return a; } const d = a.d, x = a.x, ph = a.ph, form = a.form, set = a.set, mo = a.mo, out = a.out; for (const k of A) a[k] = b[k]; const mov = b.age >= 0 && !b.in && !b.pass && !b.flee && !b.bh && !b.sc && !b.ex && !b.still && !(b.mo > 0) && !(b.out < 1) && !(b.salted > 0), z = mov ? b.d + (b.back > 0 ? 2.4 : -(b.v || 0)) * half * (m.slow > 0 ? .38 : 1) : b.d; a.d = Math.abs(z - d) > .7 ? z : d + (z - d) * .22; a.x = Math.abs(b.x - x) > .5 ? b.x : x + (b.x - x) * .25; a.ph = Math.abs(b.ph - ph) > .5 ? b.ph : ph; if (b.starr) a.d = b.d; a.out = b.out < 1 ? Math.max(out, b.out) : b.out; if (b.mo > 0 && mo > 0 && form && set == 'e') { a.form = form; a.set = set; a.mo = Math.min(mo, b.mo); } return a; });
   }
   let prp = 0;
   function tick(dt) {
