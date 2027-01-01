@@ -20,7 +20,7 @@ window.Net = (() => {
   }
   let mqs = [], mq = null, mqId = '', mqPin = '', hi = 0; const relay = m => { if (mq && mq.open) mq.pub(TOP + mqPin + (host ? '/g' : '/h'), { i: mqId, m }); };
   const now = () => performance.now(), G = () => window.NS, S = () => window.S, send = m => { if (m.t == 'mini') pend = undefined; if (r && r.open) try { return r.send(m); } catch (e) { } relay(m); }, fast = m => { const c = u && u.open ? u : r; if (c && c.open) try { if (c === u && u.dataChannel && u.dataChannel.bufferedAmount > 20000) return; return c.send(m); } catch (e) { } relay(m); };
-  const msg = (t, link) => { const e = $('#dMsg'); e.textContent = t; if (link) { const a = document.createElement('a'); a.href = link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = link.replace('https://', ''); e.append(a); } };
+  const msg = (t, link) => { const e = $('#dMsg'); e.textContent = TX(t); if (link) { const a = document.createElement('a'); a.href = link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = link.replace('https://', ''); e.append(a); } };
   const lib = () => window.Peer ? Promise.resolve() : new Promise((ok, no) => { const e = document.createElement('script'); e.src = 'peerjs.min.js'; e.onload = ok; e.onerror = no; document.head.append(e); });
   function open() {
     G().show('duo'); drop(); $('#dStart').hidden = false; $('#dRoom').hidden = $('#dMini').hidden = true; $('#dL').className = $('#dR').className = ''; msg('');
@@ -39,24 +39,25 @@ window.Net = (() => {
   }
   async function make(t = 4) {
     drop(); const my = gen; host = true; msg('…'); try { await lib(); } catch (e) { return msg('Kein Netz'); } if (my !== gen) return; const pin = String(10000 + Math.random() * 90000 | 0); hostRelay(my, pin); peer = new Peer(PRE + pin, CFG);
-    peer.on('open', () => { if (my !== gen || co) return; room(true, pin); msg('Warte auf Spieler 2'); setTimeout(() => { if (my === gen && !co) msg('Warte auf Spieler 2 · Relay ' + mqs.filter(m => m.open).length + '/' + mqs.length); }, 3500); }); peer.on('error', e => { if (my !== gen) return; if (e.type == 'unavailable-id' && t) return make(t - 1); if (!co && !mqs.some(m => m.open)) setTimeout(() => { if (my === gen && !co && !mqs.some(m => m.open)) { open(); msg(why(e)); } }, 2500); }); peer.on('disconnected', () => { if (my === gen && peer && !peer.destroyed && !co) setTimeout(() => { try { my === gen && peer.reconnect(); } catch (e) { } }, 1200); });
+    peer.on('open', () => { if (my !== gen || co) return; room(true, pin); msg('Warte auf Spieler 2'); }); peer.on('error', e => { if (my !== gen) return; if (e.type == 'unavailable-id' && t) return make(t - 1); if (!co && !mqs.some(m => m.open)) setTimeout(() => { if (my === gen && !co && !mqs.some(m => m.open)) { open(); msg(why(e)); } }, 2500); }); peer.on('disconnected', () => { if (my === gen && peer && !peer.destroyed && !co) setTimeout(() => { try { my === gen && peer.reconnect(); } catch (e) { } }, 1200); });
     peer.on('connection', c => { if (my !== gen) return c.close(); if (c.label == 'u') { if (u && u.open) return c.close(); u = c; hook(c, my); return; } if (r && r.open) return c.close(); r = c; hook(c, my); c.on('open', () => up(my)); });
   }
   async function join() {
     const pin = $('#dIn').value.replace(/\D/g, ''); if (pin.length != 5) return msg('5 Ziffern'); drop(); const my = gen; host = false; msg('Verbinde'); try { await lib(); } catch (e) { return msg('Kein Netz'); } if (my !== gen) return; guestRelay(my, pin); peer = new Peer(CFG);
     peer.on('error', e => { if (my !== gen) return; if (!co && !mqs.some(m => m.open)) setTimeout(() => { if (my === gen && !co && !mqs.some(m => m.open)) { drop(); msg(why(e)); } }, 2500); }); peer.on('open', () => { if (my !== gen) return; r = peer.connect(PRE + pin, { label: 'r', reliable: true, serialization: 'json' }); hook(r, my); r.on('open', () => { if (my !== gen) return; u = peer.connect(PRE + pin, { label: 'u', reliable: false, serialization: 'json' }); hook(u, my); up(my, pin); }); });
-    startT = setTimeout(() => { if (my === gen && !co) { const n = mqs.filter(m => m.open).length, t = mqs.length, v = peer && !peer.disconnected; drop(); msg('Keine Antwort. Vermittler ' + (v ? 'ok' : 'aus') + ', Relay ' + n + '/' + t); } }, 20000);
+    startT = setTimeout(() => { if (my === gen && !co) { drop(); msg('Keine Antwort. Ist die PIN richtig?'); } }, 20000);
   }
   function up(my, pin) { if (my !== gen || co) return; clearTimeout(startT); co = { host, rtt: 60 }; S().coop = co; last = now(); if (host) { $('#dR').className = 'on'; $('#dGo').disabled = false; msg('Verbunden. Du hast links'); } else { room(false, pin); msg('Verbunden. Du hast rechts'); } Snd.good(); if (!host && r) send({ t: 'mq', i: mqId }); const tell = () => { if (my === gen) send({ t: 'set', minis: G().save.minis }); }; tell(); setTimeout(tell, 800); info(); }
-  function info() { if (!co) return; const e = $('#dMini'); e.textContent = 'Minigames ' + (co.minis === false || !G().save.minis ? 'aus' : 'an'); e.hidden = false; }
+  function info() { if (!co) return; const e = $('#dMini'); e.textContent = TX('Minigames ' + (co.minis === false || !G().save.minis ? 'aus' : 'an')); e.hidden = false; }
   function hook(c, my) { c.on('data', m => { if (my !== gen) return; last = now(); try { on(m); } catch (e) { console.error(e); } }); c.on('close', () => { if (my !== gen || c !== r || !co) return; r = u = null; if (!mq) lost(); }); c.on('error', () => { }); }
-  function lost() { if (!co) return; drop(); G().bump(); G().menu(); open(); msg('Verbindung weg'); }
+  function lost() { if (!co) return; G().warten(false); drop(); G().bump(); G().menu(); open(); msg('Verbindung weg'); }
   /* ---- Nachrichten ---- */
   const pull = (S, x) => { for (const k in x) S[k] = x[k]; };
   function on(m) {
     const n = G(), s = S(); switch (m.t) {
       case 'pi': return fast({ t: 'po', a: m.a }); case 'po': { const d = now() - m.a; co.rtt += (Math.min(d, 900) - co.rtt) * (d < co.rtt ? .4 : .12); return; }
       case 'bye': return lost();
+      case 'weg': { const c = co; if (!c) return; clearTimeout(c.wt); n.warten(!!m.v); if (m.v) c.wt = setTimeout(() => { if (co === c) lost(); }, 120000); return; }
       case 'door': { const k = host ? 'cr' : 'cl', g = host ? 'gr' : 'gl'; if (m.n !== s.stopNo || s.mode != 'stop') return; if (host && m.v && !s.closable) return; s[k] = m.v; if (m.v) { s[g] = Math.max(0, s[g] - co.rtt / 2000 / ((n.N || {}).door || .3)); Snd.doorClose(); } else Snd.doorOpen(); return; }
       case 'mq': if (host) mqId = m.i; return;
       case 'exit': if (!host) { s.exit = { t: 0, walk: 0 }; s.hall = 11; } return;
@@ -92,5 +93,5 @@ window.Net = (() => {
   const ready = () => new Promise(f => rd = f), miniResult = ok => { if (ok) { send({ t: 'mend', v: true }); return Promise.resolve(true); } return new Promise(f => { const end = v => { mr = null; f(v); }; if (pend !== undefined) return end(pend); mr = end; setTimeout(() => { if (mr === end) { send({ t: 'mend', v: false }); end(false); } }, 20000); }); };
   addEventListener('load', () => { $('#dMake').onclick = () => { Snd.init(); Snd.click(); make(); }; $('#dJoin').onclick = () => { Snd.init(); Snd.click(); join(); }; $('#dIn').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); if (e.target.value.length == 5) { e.target.blur(); join(); } }); $('#dGo').onclick = () => { Snd.click(); if (co) { S().coop = co; G().startNight(G().sel, G().sel == 5); } }; if (q.get('raum')) setTimeout(() => { open(); join(); }, 300); });
   addEventListener('pagehide', () => send({ t: 'bye' }));
-  return { Mqtt, RELAY, send, tick, open, ready, miniResult, leave() { if (co) send({ t: 'bye' }); const d = gen; setTimeout(() => { if (d === gen) drop(); }, 60); co = null; }, door(k, v) { send({ t: 'door', v, n: S().stopNo }); }, get co() { return co; }, pack, drop, CFG };
+  return { weg(v) { if (!co) return; last = now(); send({ t: 'weg', v: v ? 1 : 0 }); if (!v) { pingT = 0; setTimeout(() => co && send({ t: 'weg', v: 0 }), 600); } }, Mqtt, RELAY, send, tick, open, ready, miniResult, leave() { if (co) send({ t: 'bye' }); const d = gen; setTimeout(() => { if (d === gen) drop(); }, 60); co = null; }, door(k, v) { send({ t: 'door', v, n: S().stopNo }); }, get co() { return co; }, pack, drop, CFG };
 })();
