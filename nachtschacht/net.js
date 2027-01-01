@@ -9,7 +9,7 @@ window.Net = (() => {
   const PRE = 'nachtschacht-4-', ONLINE = 'https://amoo71.github.io/Public/nachtschacht/', $ = s => document.querySelector(s), q = new URLSearchParams(location.search), local = /^(localhost|127\.)/.test(location.hostname);
   const CFG = local && q.get('broker') ? { host: 'localhost', port: +q.get('broker'), path: '/', secure: false, config: { iceServers: [] } } : {};
   let peer = null, r = null, u = null, co = null, host = false, seq = 0, seen = -1, acc = 0, pingT = 0, last = 0, rd = null, mr = null, pend, rpv = 0, epoch = '', gen = 0, startT = 0;
-  const RELAY = local ? (q.get('mq') ? ['ws://localhost:' + q.get('mq')] : []) : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TOP = 'nachtschacht/v16/';
+  const RELAY = local ? (q.get('mq') ? ['ws://localhost:' + q.get('mq')] : []) : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TOP = 'nachtschacht/v16/';
   /* Winziger MQTT-Client: verbinden, ein Thema abonnieren, senden */
   function Mqtt(url, sub, onup, onmsg) {
     const te = new TextEncoder(), td = new TextDecoder(), str = t => { const b = te.encode(t); return [b.length >> 8, b.length & 255, ...b]; }, me = { open: false, url }; let ws, buf = new Uint8Array(0), ka, dead = false;
