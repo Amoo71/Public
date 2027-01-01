@@ -1,11 +1,11 @@
 /* NACHTSCHACHT - TON. Alles wird live erzeugt, keine Dateien. */
 window.Snd = (() => {
-  let C, out, rev, nz, hum, ride, on = true, drone;
+  let V = .8, C, out, rev, nz, hum, ride, on = true, drone;
   const R = Math.random;
   function init() {
     if (C) { C.resume && C.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    C = new A(); out = C.createGain(); out.gain.value = on ? .9 : 0;
+    C = new A(); out = C.createGain(); out.gain.value = on ? V : 0;
     const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 6; out.connect(cp); cp.connect(C.destination);
     nz = C.createBuffer(1, C.sampleRate * 3, C.sampleRate); const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1;
     const ir = C.createBuffer(2, C.sampleRate * 2.6, C.sampleRate);
@@ -54,13 +54,22 @@ window.Snd = (() => {
     growl(v = 1) { const t = T(); tone(t, { type: 'sawtooth', f: 74, f2: 48, v: .34 * v, a: .08, d: .8, lp: 620, vib: [26, 22], w: .6 }); noise(t, { f: 420, f2: 240, v: .4 * v, a: .08, d: .7, q: 2, w: .5 }); },
     meow() { const t = T(); tone(t, { type: 'sawtooth', f: 380, f2: 250, v: .07, a: .35, d: 1.1, lp: 1300, vib: [6, 30], w: 1.5 }); tone(t + .1, { type: 'sawtooth', f: 571, f2: 340, v: .035, a: .3, d: 1, lp: 1700, vib: [7, 40], w: 1.5 }); },
     stopBump() { const t = T(); noise(t, { f: 120, v: .6, d: .16, type: 'lowpass', w: .4 }); tone(t, { f: 66, f2: 44, v: .28, d: .2 }); },
+    crack() { const t = T(); noise(t, { f: 2600, v: .9, d: .05, q: 1.5, w: .5 }); for (let i = 0; i < 9; i++) noise(t + .03 + R() * .3, { f: 3500 + R() * 4000, v: .2, d: .02, q: 9, w: .4 }); noise(t, { f: 160, v: 1, d: .15, type: 'lowpass' }); },
+    glass() { const t = T(); noise(t, { f: 4200, f2: 2200, v: 1.1, d: .28, q: .7, w: .7 }); noise(t, { f: 130, v: 1.3, d: .22, type: 'lowpass' }); for (let i = 0; i < 22; i++) tone(t + .05 + R() * .9, { f: 2200 + R() * 5200, v: .045 * R() + .01, d: .05 + R() * .18, w: .6, p: R() * 1.6 - .8 }); },
+    dent() { const t = T(); noise(t, { f: 120, v: 1.9, d: .4, type: 'lowpass', w: 1 }); for (const f of [143, 217, 331, 498]) tone(t, { f, f2: f * .96, v: .16, d: 1.3, type: 'triangle', w: .9 }); F.scrape(.7, .3); },
+    jam() { const t = T(); noise(t, { f: 2100, f2: 1500, v: .5, a: .02, d: .34, q: 12, w: .4 }); tone(t, { type: 'sawtooth', f: 210, f2: 150, v: .16, a: .02, d: .34, lp: 1500, vib: [33, 30] }); },
+    repair() { const t = T(); for (let i = 0; i < 4; i++) { noise(t + i * .11, { f: 2400, v: .3, d: .03, q: 5 }); tone(t + i * .11, { f: 420 + i * 60, v: .09, d: .1, type: 'triangle' }); } },
+    wave() { const t = T(); for (let i = 0; i < 5; i++) { noise(t + i * .34, { f: 1400, v: .3 + i * .1, d: .05, q: 3, w: 1 }); tone(t + i * .34, { f: 96 - i * 8, f2: 40, v: .3 + i * .1, d: .22, w: .6 }); } },
+    alarm() { const t = T(); for (let i = 0; i < 4; i++) tone(t + i * .62, { type: 'sawtooth', f: 440, f2: 330, v: .09, a: .03, d: .5, lp: 1400, w: .9 }); },
+    laugh() { const t = T(), p = R() * 1.4 - .7; let q = t; for (let i = 0; i < 8; i++) { const f = 690 - i * 34 + R() * 40; tone(q, { type: 'sawtooth', f: f * 1.12, f2: f * .82, v: .045, a: .015, d: .12, lp: 2100, w: 1.5, p, vib: [11, 25] }); noise(q, { f: 1700, v: .03, d: .07, q: 3, w: 1, p }); q += .15 + i * .008; } },
+    gasp() { const t = T(); noise(t, { f: 900, f2: 2100, v: .30, a: .10, d: .16, q: 1.3, w: .6 }); tone(t + .05, { type: 'sawtooth', f: 430 + R() * 160, f2: 640, v: .05, a: .05, d: .28, lp: 1700, vib: [9, 30], w: .9 }); },
     doorHit() { const t = T(); noise(t, { f: 150, v: .7, d: .16, type: 'lowpass', w: .7 }); noise(t, { f: 2400, v: .06, d: .06, w: .5 }); tone(t, { f: 80, f2: 42, v: .34, d: .18 }); }
   });
   F.doorClose = () => { const t = T(); noise(t, { f: 1100, f2: 300, v: .25, a: .02, d: .26, w: .2 }); };
   const api = {
-    live() { return !!C && C.state == 'running'; }, preset(m) { on = !m; }, mute(m) { on = !m; if (C) out.gain.setTargetAtTime(on ? .9 : 0, T(), .05); },
+    live() { return !!C && C.state == 'running'; }, preset(m, v) { on = !m; V = v; }, vol(v) { V = v; if (C && on) out.gain.setTargetAtTime(V, T(), .05); }, wake() { if (C && C.state != 'running' && !(window.S && S.paused)) C.resume().catch(() => { }); }, mute(m) { on = !m; if (C) out.gain.setTargetAtTime(on ? V : 0, T(), .05); },
     init, get on() { return on; },
-    toggle() { on = !on; if (C) out.gain.setTargetAtTime(on ? .9 : 0, T(), .05); return on; },
+    toggle() { on = !on; if (C) out.gain.setTargetAtTime(on ? V : 0, T(), .05); return on; },
     ride(v) { if (!C) return; ride.g.gain.setTargetAtTime(v * .55, T(), .25); ride.b.g.gain.setTargetAtTime(v * .035, T(), .3); },
     hum(v) { if (C) { hum.g.gain.setTargetAtTime(.05 * v, T(), .03); hum.o.gain.setTargetAtTime(.012 * v, T(), .02); } },
     dread(v) { if (C) drone.forEach((d, i) => { d.g.gain.setTargetAtTime(v * [.30, .2, .14, .10][i], T(), 1.2); d.o.detune.setTargetAtTime((R() - .5) * 60 * v, T(), 2); }); },
