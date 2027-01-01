@@ -47,19 +47,6 @@
     }
   };
 
-  /* 4. Einer in der Kabine gehoert nicht dazu */
-  M.einer = {
-    hint: 'WER IST ES NICHT?', min: 1, make(c) {
-      const res = c.shuffle(c.EVIL.slice()), n = c.level > 2 ? 12 : 9, cols = 3, ids = res.slice(0, n), bad = c.ri(0, n - 1), cw = (c.OW - 14) / 3, ch = Math.min(84, (c.opH - 62) / Math.ceil(n / cols)), y0 = c.OY + 50; let lx = c.W / 2, ly = c.hy, T = 20 - c.level, t = T, miss = 0, h = 1, seenAt = 0;
-      return {
-        get st() { return { x: 7 + (bad % cols) * cw + cw / 2, y: y0 + (bad / cols | 0) * ch + ch / 2 }; },
-        tick(dt) { t -= dt; h -= dt; if (h < 0) { h = .5 + t / T; Snd.heart(.5); } if (t <= 0) c.done(false); },
-        draw(g) { g.fillStyle = '#030404'; g.fillRect(c.OX, c.OY, c.OW, c.opH); const hd = c.I('heads'); g.imageSmoothingEnabled = false; ids.forEach((id, i) => { const x = 7 + (i % cols) * cw, y = y0 + (i / cols | 0) * ch; const col = i == bad && (c.level < 3 || t % 2.2 < .8) ? 1 : 0, hh = ch - 4, w = hh * 48 / 54; g.drawImage(hd, col * 48, c.HEADS.indexOf(id) * 54, 48, 54, x + (cw - w) / 2 + Math.sin(t * 1.3 + i) * .7, y, w, hh); }); const q = g.createRadialGradient(lx, ly, 14, lx, ly, 62); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.6, 'rgba(0,0,0,.55)'); q.addColorStop(1, 'rgba(0,0,0,.965)'); g.fillStyle = q; g.fillRect(c.OX, c.OY, c.OW, c.opH); bar(g, c.OX + 20, c.OY + c.opH - 10, c.OW - 40, 5, t / T, t < 6 ? '#b8402e' : '#c9a23a'); },
-        down(x, y) { this.sx = x; this.sy = y; this.t0 = t; lx = x; ly = y; }, move(x, y) { lx = x; ly = y; }, up(x, y) { if (Math.hypot(x - this.sx, y - this.sy) > 9 || this.t0 - t > .45) return; const i = Math.floor((x - c.OX - 14) / cw) + Math.floor((y - y0) / ch) * cols; if (i < 0 || i >= n || x < 7 || y < y0) return; if (i == bad) c.done(true); else { miss++; Snd.bad(); c.S.flash = .6; c.S.shake = 8; t -= 3; if (miss > 1) c.done(false); } }
-      };
-    }
-  };
-
   /* 5. Haende im Tuerspalt wegdruecken */
   M.spalt = {
     hint: 'HÄNDE WEG!', min: 0, make(c) {
