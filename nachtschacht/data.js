@@ -134,6 +134,19 @@ window.DATA = {
   /* Wer wird was. Das Vorzeichen am Menschen passt zum Wesen. */
   morph: {irma:'spinne',klara:'spinne',kessler:'katze',bogdan:'vielhand',rosa:'egel',ruben:'maul',albert:'maul',ayla:'krake',carla:'fernseher',pohl:'huf',emil:'huf',gerda:'augen',tomasz:'augen',nadia:'motte',vera:'motte',sofia:'marionette',osman:'marionette',dieter:'wurzel',jonas:'wurzel',wendt:'knochen',hilde:'knochen',lena:'schlange',ivan:'schlange',mirko:'kopf',mai:'kopf',norbert:'schere',elsa:'nagel',viktor:'uhrwerk',magda:'kerze',henrik:'krabbe',yusuf:'pilz',agnes:'kraehe',lothar:'hirsch',greta:'blume',igor:'scherbe',paula:'qualle',rolf:'blasen',tilda:'pilz',kofi:'kraehe',bianca:'blume',zoran:'hirsch',lin:'schere',otto:'uhrwerk'},
 
+  /* HAEUSER: fuenf Naechte je Haus. halls = welche Flure es gibt, neu = welche Seltsamkeit hier dazukommt (bleibt danach im Spiel), deck = zusaetzliche Muster */
+  haeuser: [
+    {name:'PLATTENBAU',       halls:[0,1,3,5,10,11],   neu:'atem',     deck:{}},
+    {name:'HOTEL ABENDROT',   halls:[4,1,14,16,18,10], neu:'spiegel',  deck:{zwilling:1}},
+    {name:'KLINIK',           halls:[2,8,16,11,13,10], neu:'geister',  deck:{starr:1,steht:1}},
+    {name:'ZWILLINGSTÜRME',   halls:[1,7,0,14,13,16],  neu:'rolle',    deck:{zwilling:2,zwilling2:1}},
+    {name:'DER SILO',         halls:[17,3,5,8,6,10],   neu:'vhs',      deck:{kriecher:1,verfolger:1}},
+    {name:'DER SCHIEFE TURM', halls:[12,1,9,13,7,0],   neu:'schief',   deck:{paar_sub:1,starr_gut:1}},
+    {name:'STAPELHAUS',       halls:[5,11,17,15,14,8], neu:'kopf',     deck:{gedraenge:1,decke:1}},
+    {name:'KATHEDRALE',       halls:[9,18,13,12,19,16],neu:'negativ',  deck:{doppelboese:1,langer:1}},
+    {name:'DIE BAUSTELLE',    halls:[5,17,15,3,6,12],  neu:'kopf',     deck:{verfolger2:1,gut_decke:1,spinne:1}},
+    {name:'NR. 13',           halls:[19,15,18,9,6,2],  neu:'rolle',    deck:{doppelboese:1,zwilling2:1,gedraenge:1,egel:1}}
+  ],
   halls: [
     {name:'Plattenbau', wet:1}, {name:'Alte Tapete'}, {name:'Krankenstation', wet:1}, {name:'Keller', wet:1},
     {name:'Hotel Abendrot'}, {name:'Rohbau', doors:0}, {name:'Überflutet', wet:1, drip:1}, {name:'Kindergarten', wet:1, toy:1},

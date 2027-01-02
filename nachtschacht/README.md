@@ -1,7 +1,8 @@
-# NACHTSCHACHT 2.0
+# NACHTSCHACHT 2.1
 
-Horrorspiel im Aufzug. Allein oder zu zweit: https://amoo71.github.io/Public/nachtschacht/
+Elevator horror game, alone or with a friend: https://amoo71.github.io/Public/nachtschacht/
 
-- `data.js` Nächte, Muster, Bewohner, Wesen, Gegenstände, Aufzüge. Hier wird erweitert.
-- `engine.js` Spielablauf und Bild, `minigames.js` Minigames, `audio.js` Ton, `net.js` Zu zweit per PIN (WebRTC)
+- `data.js` Häuser, Nächte, Muster, Bewohner, Wesen, Gegenstände, Aufzüge. Hier wird erweitert.
+- `engine.js` Spielablauf und Bild, `geist.js` Verhalten, `karte.js` 3D-Stadtkarte (WebGL), `umzug.js` Zwischenszenen
+- `minigames.js` Minigames, `audio.js` Ton, `net.js` Zu zweit per PIN, `konto.js` Spielstand, `lang.js` Englisch und Deutsch
 - `bilder-*.js` gerenderte Bilder, `peerjs.min.js` PeerJS 1.5.5 (MIT)

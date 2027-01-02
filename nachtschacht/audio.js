@@ -49,6 +49,9 @@ window.Snd = (() => {
     music() { const t = T(); [293.7, 277.2, 220, 207.7, 174.6].forEach((f, i) => tone(t + i * .42, { f: f * 2, v: .035, d: 1.3, type: 'sine', w: 1.3, vib: [3.1, 4] })); }
   };
   Object.assign(F, {
+    karton() { const t = T(); noise(t, { f: 420, f2: 210, v: .5, d: .16, q: .8, w: .25 }); noise(t + .09, { f: 1900, v: .07, d: .12, q: 2 }); },
+    anlasser(s = .6, an) { const t = T(); for (let k = 0; k < s * 11; k++) { tone(t + k * .09, { type: 'sawtooth', f: 88 - k * 2.2, f2: 62, v: .20, d: .055, lp: 620, w: .15 }); noise(t + k * .09, { f: 340, v: .28, d: .05, q: 1.4 }); } if (an) { noise(t + s, { f: 110, f2: 260, v: .9, a: .05, d: .6, type: 'lowpass' }); tone(t + s, { type: 'sawtooth', f: 42, f2: 96, v: .4, a: .06, d: .6, lp: 420 }); } },
+    motor(s = 5) { const t = T(); for (const [f, f2, v] of [[38, 112, .26], [57, 168, .16], [76, 224, .08]]) tone(t, { type: 'sawtooth', f, f2, v, a: .25, d: s, lp: 520, vib: [17, 5] }); noise(t, { f: 260, f2: 1300, v: .30, a: .8, d: s, q: .6, w: .15 }); noise(t + .1, { f: 1500, f2: 800, v: .32, d: .7, q: 7, w: .3 }); },
     voll(v = 1) { const t = T(); noise(t, { f: 210, f2: 620, v: .5 * v, a: .18, d: .5, q: 1.2, w: .7 }); tone(t, { type: 'sawtooth', f: 44, f2: 88, v: .30 * v, a: .22, d: .45, lp: 260, w: .4 }); },
     stampf(v = 1, p = 0) { const t = T(); noise(t, { f: 95, v: 1.1 * v, d: .10, type: 'lowpass', w: .7, p }); tone(t, { f: 66, f2: 34, v: .5 * v, d: .11, p }); },
     tick() { const t = T(); noise(t, { f: 1700 + R() * 1500, v: .30, d: .018, q: 6, w: .5 }); tone(t, { f: 190, f2: 120, v: .10, d: .04, type: 'square', lp: 900 }); },
