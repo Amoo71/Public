@@ -1,4 +1,4 @@
-# NACHTSCHACHT 2.1
+# NACHTSCHACHT 2.1.1
 
 Elevator horror game, alone or with a friend: https://amoo71.github.io/Public/nachtschacht/
 
